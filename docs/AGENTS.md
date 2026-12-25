@@ -70,5 +70,5 @@
 
 1. Создать репозиторий GitHub и выполнить `git push` (ветка `main`).
 2. Включить **Settings → Pages → Source: GitHub Actions** — workflow `pages.yml` опубликует офлайн-версию.
-3. Для онлайна нажать **Deploy to Render** (Blueprint `render.yaml`) или развернуть `Dockerfile` на любом VPS; при необходимости заменить `<owner>/<repo>` в README/DEPLOY на актуальный репозиторий.
+3. Для онлайна нажать **Deploy to Render** (Blueprint `render.yaml`, ссылка уже указывает на `zussuzgc-web/amperia-game`) или развернуть `Dockerfile` на любом VPS; при форке заменить `zussuzgc-web/amperia-game` на `<owner>/<repo>` в README/DEPLOY.
 4. На free-плане Render диск эфемерный — для постоянного лидерборда подключить платный диск (блок в `render.yaml`) или внешнюю БД.

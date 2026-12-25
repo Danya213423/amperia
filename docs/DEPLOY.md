@@ -242,7 +242,7 @@ sudo certbot --nginx -d example.com
 
 ## 5. GitHub Pages (только оффлайн-режим)
 
-Workflow [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) собирает статический клиент с `VITE_BASE=/${{ github.event.repository.name }}/` и публикует `dist/` на GitHub Pages при пуше в `main` или `master` либо вручную (`workflow_dispatch`). Если ваша основная ветка называется иначе, добавьте её в `on.push.branches`. CI ([`ci.yml`](../.github/workflows/ci.yml)) также запускается на push в `main`/`master` и на pull request.
+Workflow [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) собирает статический клиент с `VITE_BASE=/${{ github.event.repository.name }}/` и `VITE_STATIC_ONLY=1` и публикует `dist/` на GitHub Pages при пуше в `main` или `master` либо вручную (`workflow_dispatch`). Если ваша основная ветка называется иначе, добавьте её в `on.push.branches`. CI ([`ci.yml`](../.github/workflows/ci.yml)) также запускается на push в `main`/`master` и на pull request.
 
 Порядок включения:
 
