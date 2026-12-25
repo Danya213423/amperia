@@ -1,0 +1,42 @@
+# Зависимости и артефакты сборки — ставятся/собираются внутри образа.
+node_modules
+dist
+coverage
+
+# Git и CI
+.git
+.gitignore
+.github
+
+# Документация, тесты, скрипты и локальные данные не нужны в образе.
+docs
+tests
+scripts
+server/data
+*.md
+!README.md
+
+# Локальные секреты и логи
+.env
+.env.*
+*.log
+
+# ОС и редакторы
+.DS_Store
+Thumbs.db
+.idea
+.vscode
+
+# Временные файлы и превью-песочницы агентов
+.e2e
+playwright-report
+test-results
+screenshots
+.terrain-preview
+.tmp-modals-preview
+.tmp-*
+.preview-tmp
+_probe*
+sim_out.txt
+bench_sim.mjs
+debug_sim.mjs

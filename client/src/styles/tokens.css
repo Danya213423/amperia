@@ -1,0 +1,118 @@
+/* АМПЕРИЯ — дизайн-токены. Тёмный индустриальный интерфейс, янтарный акцент. */
+:root {
+  color-scheme: dark;
+
+  /* Поверхности */
+  --bg-0: #080c0e;
+  --bg-1: #0d1417;
+  --bg-2: #121c20;
+  --bg-3: #172429;
+  --bg-4: #1d2e34;
+  --panel: rgba(15, 23, 27, 0.9);
+  --panel-solid: #10191d;
+  --panel-raised: #162228;
+  --panel-soft: rgba(255, 255, 255, 0.035);
+  --panel-hover: rgba(255, 255, 255, 0.065);
+
+  /* Линии */
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.15);
+  --line-amber: rgba(255, 196, 61, 0.38);
+
+  /* Текст */
+  --text: #f4f0e6;
+  --text-soft: #d6d6ce;
+  --text-muted: #a3aeb2;
+  --text-dim: #6b787d;
+  --text-ink: #0d1214;
+
+  /* Акценты */
+  --amber: #ffc43d;
+  --amber-strong: #ffad1f;
+  --amber-soft: #ffe3a1;
+  --amber-dim: rgba(255, 196, 61, 0.13);
+  --amber-glow: rgba(255, 196, 61, 0.3);
+  --orange: #ff7a45;
+  --orange-dim: rgba(255, 122, 69, 0.14);
+  --cyan: #57d3e0;
+  --cyan-dim: rgba(87, 211, 224, 0.13);
+  --green: #63d68b;
+  --green-dim: rgba(99, 214, 139, 0.14);
+  --red: #ff6b5e;
+  --red-dim: rgba(255, 107, 94, 0.14);
+  --steel: #8fa0a6;
+
+  /* Семантика */
+  --success: var(--green);
+  --danger: var(--red);
+  --info: var(--cyan);
+  --warning: var(--amber);
+
+  /* Шрифты */
+  --font-display: 'Unbounded Variable', 'Unbounded', 'Manrope Variable', system-ui, sans-serif;
+  --font-body: 'Manrope Variable', 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Manrope Variable', 'Manrope', ui-monospace, 'SFMono-Regular', monospace;
+
+  /* Типографика (адаптивная) */
+  --fs-display: clamp(2.6rem, 7.2vw, 6.6rem);
+  --fs-h1: clamp(2rem, 4.2vw, 3.6rem);
+  --fs-h2: clamp(1.55rem, 2.8vw, 2.5rem);
+  --fs-h3: clamp(1.15rem, 1.6vw, 1.45rem);
+  --fs-h4: 1.05rem;
+  --fs-body: 0.95rem;
+  --fs-sm: 0.84rem;
+  --fs-xs: 0.74rem;
+  --fs-2xs: 0.68rem;
+
+  /* Радиусы */
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 14px;
+  --r-lg: 22px;
+  --r-xl: 30px;
+  --r-pill: 999px;
+
+  /* Тени и свечения */
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 28px 70px rgba(0, 0, 0, 0.5);
+  --shadow-amber: 0 10px 34px rgba(255, 173, 31, 0.24);
+  --glow-amber: 0 0 24px rgba(255, 196, 61, 0.35);
+  --inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  /* Отступы (сетка 4/8) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+  --sp-20: 80px;
+
+  /* Слои */
+  --z-base: 1;
+  --z-hud: 10;
+  --z-panel: 20;
+  --z-dropdown: 40;
+  --z-toast: 60;
+  --z-modal: 80;
+  --z-top: 100;
+
+  /* Скорости */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --t-fast: 140ms;
+  --t-med: 240ms;
+  --t-slow: 420ms;
+
+  /* Размеры игры */
+  --hud-gap: 16px;
+  --topbar-h: 68px;
+  --right-panel-w: 330px;
+  --buildbar-h: 104px;
+  --page-max: 1240px;
+}

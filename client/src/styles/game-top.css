@@ -1,0 +1,1295 @@
+/* ==========================================================================
+   АМПЕРИЯ — game-top.css
+   Верхний HUD матча: TopBar, RaceBar, EventFeed. Все классы с префиксом .gt-
+   Тёмные стеклянные панели, тонкие рамки, янтарные акценты.
+
+   Раскладка TopBar: [левая капсула] [пустой центр под RaceBar] [деньги + кнопки].
+   Центр зарезервирован переменной --gt-center-w, поэтому группы не заезжают
+   на RaceBar. Тиры: ≥1740 — полный; ≤1739 — без словесного логотипа;
+   ≤1439 — компактный (короткое имя эпохи); ≤1279 — без подписей; ≤1119 — мини.
+   ========================================================================== */
+
+:root {
+  /* Ширина RaceBar; TopBar резервирует по центру столько же + зазор. */
+  --gt-race-w: 440px;
+  --gt-center-w: calc(var(--gt-race-w) + 16px);
+
+  --gt-glass: linear-gradient(180deg, rgba(20, 31, 36, 0.86) 0%, rgba(11, 17, 20, 0.9) 100%);
+  --gt-glass-line: rgba(255, 255, 255, 0.09);
+  --gt-glass-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --gt-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), var(--gt-glass-sheen);
+  --gt-blur: blur(18px) saturate(125%);
+}
+
+/* ==========================================================================
+   TOPBAR
+   ========================================================================== */
+
+.gt-topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px 0;
+  pointer-events: none;
+  font-family: var(--font-body);
+  color: var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.gt-topbar__left,
+.gt-topbar__right {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+}
+
+.gt-topbar__left {
+  justify-content: flex-start;
+}
+
+.gt-topbar__right {
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Центральная ячейка пуста: в ней абсолютно позиционируется RaceBar. */
+.gt-topbar__center {
+  flex: 0 0 var(--gt-center-w);
+  width: var(--gt-center-w);
+  height: 1px;
+}
+
+/* ── Левая капсула ─────────────────────────────────────────────────────── */
+
+.gt-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  min-width: 0;
+  padding: 0 14px 0 12px;
+  border-radius: var(--r-md);
+  background: var(--gt-glass);
+  border: 1px solid var(--gt-glass-line);
+  box-shadow: var(--gt-shadow);
+  backdrop-filter: var(--gt-blur);
+  -webkit-backdrop-filter: var(--gt-blur);
+  pointer-events: auto;
+}
+
+.gt-cluster__logo {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.gt-vdiv {
+  flex: none;
+  width: 1px;
+  height: 24px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--line-strong) 22%,
+    var(--line-strong) 78%,
+    transparent 100%
+  );
+}
+
+/* Эпоха */
+.gt-era {
+  --gt-era: var(--amber);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 11px 0 4px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--gt-era) 10%, rgba(255, 255, 255, 0.035));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-color: color-mix(in srgb, var(--gt-era) 34%, transparent);
+  white-space: nowrap;
+}
+
+.gt-era__glyph {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--gt-era);
+  color: var(--text-ink);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gt-era) 55%, transparent);
+}
+
+.gt-era__glyph svg {
+  width: 12px;
+  height: 12px;
+}
+
+.gt-era__name {
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.005em;
+  color: var(--text);
+}
+
+.gt-era__name--short {
+  display: none;
+}
+
+/* Таймер матча */
+.gt-timer {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  color: var(--amber);
+}
+
+.gt-timer > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  opacity: 0.9;
+}
+
+.gt-timer__value {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  white-space: nowrap;
+}
+
+/* Пик спроса */
+.gt-peak {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.gt-peak__text {
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.gt-peak--idle {
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+}
+
+.gt-peak--idle .gt-peak__text {
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.gt-peak__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.045);
+}
+
+.gt-peak--hot {
+  color: var(--text-ink);
+  background: linear-gradient(180deg, #ffd76b 0%, var(--amber) 46%, var(--amber-strong) 100%);
+  border: 1px solid rgba(255, 242, 208, 0.72);
+  box-shadow:
+    0 0 0 0 rgba(255, 196, 61, 0.45),
+    0 6px 20px rgba(255, 173, 31, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  animation: gt-peak-pulse 1.2s ease-in-out infinite;
+}
+
+.gt-peak--hot > svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+/* ── Карточка денег ────────────────────────────────────────────────────── */
+
+.gt-money {
+  flex: 0 1 276px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 12px 8px;
+  border-radius: var(--r-md);
+  background: var(--gt-glass);
+  border: 1px solid var(--gt-glass-line);
+  box-shadow: var(--gt-shadow);
+  backdrop-filter: var(--gt-blur);
+  -webkit-backdrop-filter: var(--gt-blur);
+  pointer-events: auto;
+  transition:
+    border-color var(--t-med) ease,
+    box-shadow var(--t-med) ease;
+}
+
+.gt-money--peak {
+  border-color: rgba(255, 196, 61, 0.36);
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.42),
+    0 0 28px rgba(255, 173, 31, 0.14),
+    var(--gt-glass-sheen);
+}
+
+.gt-money__main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gt-money__cash {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--font-display);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  white-space: nowrap;
+}
+
+.gt-money__cur {
+  margin-right: 1px;
+  font-weight: 800;
+  color: var(--amber);
+  text-shadow: 0 0 16px rgba(255, 196, 61, 0.35);
+}
+
+.gt-money__rate-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.gt-money__rate {
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.005em;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  transition: color var(--t-med) ease;
+}
+
+.gt-money__rate.is-peak {
+  color: var(--amber);
+  text-shadow: 0 0 14px rgba(255, 196, 61, 0.35);
+}
+
+.gt-money__note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  color: var(--text-dim);
+}
+
+.gt-money--peak .gt-money__note {
+  color: var(--amber-soft);
+  opacity: 0.72;
+}
+
+/* Прогресс до цели */
+.gt-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.gt-goal__track {
+  position: relative;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.gt-goal__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c98a12 0%, var(--amber) 55%, var(--amber-soft) 100%);
+  box-shadow: 0 0 10px rgba(255, 173, 31, 0.45);
+  transition: width 240ms linear;
+}
+
+.gt-goal__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  line-height: 1;
+}
+
+.gt-goal__pct {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--amber-soft);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  white-space: nowrap;
+}
+
+.gt-goal__to {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+/* Мощность: «в сеть» / «потенциал» */
+.gt-money__kw {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.gt-kw {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 19px;
+  min-width: 0;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.gt-kw__ic {
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+
+.gt-kw__ic--net {
+  color: var(--amber);
+}
+
+.gt-kw__ic--pot {
+  color: var(--cyan);
+}
+
+.gt-kw__val {
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.gt-kw__cap {
+  color: var(--text-dim);
+}
+
+/* ── Кнопки-иконки ─────────────────────────────────────────────────────── */
+
+.gt-actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--gt-glass);
+  border: 1px solid var(--gt-glass-line);
+  box-shadow: var(--gt-shadow);
+  backdrop-filter: var(--gt-blur);
+  -webkit-backdrop-filter: var(--gt-blur);
+  pointer-events: auto;
+}
+
+.gt-topbar .gt-iconbtn {
+  width: 38px;
+  height: 38px;
+  color: var(--text-muted);
+  pointer-events: auto;
+}
+
+.gt-topbar .gt-iconbtn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.gt-topbar .gt-iconbtn:hover:not(:disabled) {
+  color: var(--amber-soft);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.gt-topbar .gt-iconbtn:active:not(:disabled) {
+  background: rgba(255, 196, 61, 0.15);
+}
+
+.gt-topbar .gt-iconbtn:focus-visible {
+  outline-offset: 0;
+}
+
+.gt-topbar .gt-iconbtn.is-off {
+  color: var(--text-dim);
+}
+
+.gt-topbar .gt-iconbtn.is-off:hover:not(:disabled) {
+  color: var(--text);
+}
+
+/* ==========================================================================
+   RACEBAR
+   ========================================================================== */
+
+.gt-race {
+  width: var(--gt-race-w);
+  max-width: calc(100vw - 24px);
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px 7px 10px;
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 150% at 50% -40%, rgba(255, 196, 61, 0.09) 0%, transparent 56%),
+    linear-gradient(180deg, rgba(19, 30, 35, 0.88) 0%, rgba(10, 16, 19, 0.92) 100%);
+  border: 1px solid var(--gt-glass-line);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.46), var(--gt-glass-sheen);
+  backdrop-filter: blur(20px) saturate(125%);
+  -webkit-backdrop-filter: blur(20px) saturate(125%);
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: var(--font-body);
+  color: var(--text);
+  transition: border-color var(--t-med) ease;
+}
+
+.gt-race--finished {
+  border-color: rgba(255, 196, 61, 0.28);
+}
+
+.gt-race__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 18px;
+  margin-bottom: 2px;
+  padding: 0 4px 0 2px;
+}
+
+.gt-race__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--amber);
+  white-space: nowrap;
+}
+
+.gt-race__title svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.gt-race__winner-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+  padding: 0 8px 0 6px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(180deg, #ffd76b 0%, var(--amber) 52%, var(--amber-strong) 100%);
+  color: var(--text-ink);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(255, 173, 31, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  animation: gt-pop-in 360ms var(--ease-spring) both;
+}
+
+.gt-race__winner-badge svg {
+  flex: none;
+  width: 11px;
+  height: 11px;
+}
+
+.gt-race__list {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-height: 0;
+}
+
+.gt-race__row {
+  --gt-pc: var(--amber);
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 15px;
+  max-height: 21px;
+  padding: 0 6px 0 4px;
+  border-radius: 8px;
+  line-height: 1;
+}
+
+.gt-race__lead {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 15px;
+  color: var(--text-dim);
+}
+
+.gt-race__lead--crown {
+  color: var(--amber);
+}
+
+.gt-race__lead--crown svg {
+  width: 13px;
+  height: 13px;
+  fill: rgba(255, 196, 61, 0.22);
+  filter: drop-shadow(0 0 6px rgba(255, 196, 61, 0.45));
+}
+
+.gt-race__rank {
+  font-family: var(--font-display);
+  font-size: 8px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-dim);
+}
+
+.gt-race__avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--gt-pc);
+  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--gt-pc) 20%, rgba(12, 19, 22, 0.6));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gt-pc) 55%, transparent);
+}
+
+.gt-race__name {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-soft);
+}
+
+.gt-race__name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gt-race__you {
+  flex: none;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: rgba(255, 196, 61, 0.16);
+  color: var(--amber);
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gt-race__track {
+  flex: 0 0 112px;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.gt-race__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gt-pc);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--gt-pc) 55%, #0c1316) 0%,
+    var(--gt-pc) 100%
+  );
+  box-shadow: 0 0 8px color-mix(in srgb, var(--gt-pc) 55%, transparent);
+  transition: width 320ms var(--ease-out);
+}
+
+.gt-race__value {
+  flex: 0 0 40px;
+  text-align: right;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  white-space: nowrap;
+}
+
+/* Лидер */
+.gt-race__row--leader .gt-race__name {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.gt-race__row--leader .gt-race__value {
+  color: var(--text);
+}
+
+/* Свой ряд */
+.gt-race__row--self {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 196, 61, 0.16) 0%,
+    rgba(255, 196, 61, 0.05) 72%,
+    rgba(255, 196, 61, 0.02) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 196, 61, 0.3),
+    inset 2px 0 0 0 var(--amber);
+}
+
+.gt-race__row--self .gt-race__name {
+  color: var(--text);
+}
+
+.gt-race__row--self .gt-race__value {
+  color: var(--text);
+}
+
+/* Победитель */
+.gt-race__row--winner {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 196, 61, 0.22) 0%,
+    rgba(255, 196, 61, 0.06) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 196, 61, 0.46),
+    inset 2px 0 0 0 var(--amber),
+    0 0 16px rgba(255, 173, 31, 0.14);
+}
+
+.gt-race__row--winner .gt-race__name,
+.gt-race__row--winner .gt-race__value {
+  color: var(--amber-soft);
+}
+
+/* ==========================================================================
+   EVENT FEED
+   ========================================================================== */
+
+.gt-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(344px, calc(100vw - 24px));
+  pointer-events: none;
+  font-family: var(--font-body);
+  color: var(--text);
+}
+
+.gt-feed__item {
+  --gt-tone: var(--steel);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 11px 6px 7px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(13, 20, 23, 0.9) 0%, rgba(13, 20, 23, 0.68) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32), var(--gt-glass-sheen);
+  backdrop-filter: blur(14px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+  pointer-events: auto;
+  animation: gt-feed-in 340ms var(--ease-out) both;
+}
+
+.gt-feed__item--amber {
+  --gt-tone: var(--amber);
+  border-color: rgba(255, 196, 61, 0.22);
+}
+
+.gt-feed__item--cyan {
+  --gt-tone: var(--cyan);
+  border-color: rgba(87, 211, 224, 0.24);
+}
+
+.gt-feed__item--orange {
+  --gt-tone: var(--orange);
+  border-color: rgba(255, 122, 69, 0.28);
+}
+
+.gt-feed__item--steel {
+  --gt-tone: var(--steel);
+}
+
+.gt-feed__icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  color: var(--gt-tone);
+  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--gt-tone) 16%, rgba(255, 255, 255, 0.03));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gt-tone) 36%, transparent);
+}
+
+.gt-feed__icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.gt-feed__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.38;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Победное событие — акцентная плашка */
+.gt-feed__item[data-kind='win'] {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 196, 61, 0.22) 0%,
+    rgba(38, 31, 15, 0.84) 44%,
+    rgba(13, 20, 23, 0.8) 100%
+  );
+  border-color: rgba(255, 196, 61, 0.46);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.36),
+    0 0 24px rgba(255, 173, 31, 0.16),
+    var(--gt-glass-sheen);
+}
+
+.gt-feed__item[data-kind='win'] .gt-feed__text {
+  color: var(--amber-soft);
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   АНИМАЦИИ
+   ========================================================================== */
+
+@keyframes gt-peak-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(255, 196, 61, 0.45),
+      0 6px 20px rgba(255, 173, 31, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    filter: brightness(1);
+  }
+  50% {
+    box-shadow:
+      0 0 0 5px rgba(255, 196, 61, 0),
+      0 8px 26px rgba(255, 173, 31, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.58);
+    filter: brightness(1.07);
+  }
+}
+
+@keyframes gt-feed-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gt-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ==========================================================================
+   АДАПТИВ
+   ========================================================================== */
+
+/* ≤1739: словесный знак логотипа скрыт (знак-молния остаётся), полное имя эпохи. */
+@media (max-width: 1739px) {
+  /* display у Logo.jsx задан инлайново — перекрываем только !important */
+  .gt-cluster__logo .brand-logo > span {
+    display: none !important;
+  }
+
+  .gt-topbar {
+    gap: 10px;
+    padding: 12px 14px 0;
+  }
+
+  .gt-cluster {
+    gap: 8px;
+    height: 50px;
+    padding: 0 12px 0 10px;
+  }
+
+  .gt-era {
+    gap: 6px;
+    height: 28px;
+    padding: 0 9px 0 3px;
+  }
+
+  .gt-era__glyph {
+    width: 20px;
+    height: 20px;
+  }
+
+  .gt-era__glyph svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .gt-era__name {
+    font-size: 12px;
+  }
+
+  .gt-timer {
+    gap: 6px;
+    height: 28px;
+    padding: 0 8px;
+  }
+
+  .gt-timer > svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .gt-peak {
+    height: 28px;
+    padding: 0 9px;
+  }
+
+  .gt-money {
+    padding: 7px 11px 8px;
+  }
+
+  .gt-money__cash {
+    font-size: 22px;
+  }
+
+  .gt-topbar .gt-iconbtn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .gt-race__track {
+    flex-basis: 104px;
+  }
+
+  .gt-race__value {
+    flex-basis: 38px;
+  }
+}
+
+/* ≤1439: компактная капсула, короткое имя эпохи, RaceBar 420px. */
+@media (max-width: 1439px) {
+  :root {
+    --gt-race-w: 420px;
+  }
+
+  .gt-topbar {
+    gap: 6px;
+    padding: 10px 10px 0;
+  }
+
+  .gt-topbar__right {
+    gap: 8px;
+  }
+
+  .gt-cluster {
+    gap: 5px;
+    height: 46px;
+    padding: 0 9px 0 8px;
+  }
+
+  .gt-vdiv {
+    height: 20px;
+  }
+
+  .gt-era {
+    gap: 5px;
+    height: 28px;
+    padding: 0 8px 0 3px;
+  }
+
+  .gt-era__glyph {
+    width: 18px;
+    height: 18px;
+  }
+
+  .gt-era__glyph svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  .gt-era__name {
+    font-size: 11.5px;
+  }
+
+  .gt-era__name--full {
+    display: none;
+  }
+
+  .gt-era__name--short {
+    display: inline;
+  }
+
+  .gt-timer {
+    gap: 5px;
+    height: 28px;
+    padding: 0 6px;
+  }
+
+  .gt-timer__value {
+    font-size: 12px;
+  }
+
+  .gt-peak {
+    gap: 5px;
+    height: 28px;
+    padding: 0 8px;
+  }
+
+  .gt-peak__text {
+    font-size: 11px;
+  }
+
+  .gt-peak__dot {
+    width: 5px;
+    height: 5px;
+  }
+
+  .gt-peak--hot > svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .gt-money {
+    flex-basis: 276px;
+    padding: 7px 10px 8px;
+  }
+
+  .gt-topbar .gt-iconbtn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .gt-topbar .gt-iconbtn svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .gt-race {
+    padding: 6px 7px 7px 9px;
+  }
+
+  .gt-race__track {
+    flex-basis: 96px;
+  }
+
+  .gt-race__value {
+    flex-basis: 38px;
+  }
+}
+
+/* ≤1279: без текста эпохи, без пояснений к доходу и мощности; деньги и кнопки на месте. */
+@media (max-width: 1279px) {
+  :root {
+    --gt-race-w: 356px;
+  }
+
+  .gt-era {
+    padding: 0 3px;
+  }
+
+  .gt-era__name {
+    display: none;
+  }
+
+  .gt-money {
+    flex-basis: 216px;
+    gap: 4px;
+    padding: 7px 10px 8px;
+  }
+
+  .gt-money__cash {
+    font-size: 21px;
+  }
+
+  .gt-money__note {
+    display: none;
+  }
+
+  .gt-kw__cap {
+    display: none;
+  }
+
+  .gt-race {
+    padding: 6px 6px 7px 8px;
+  }
+
+  .gt-race__title {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+  }
+
+  .gt-race__track {
+    flex-basis: 84px;
+  }
+
+  .gt-race__value {
+    flex-basis: 36px;
+    font-size: 10px;
+  }
+
+  .gt-feed {
+    width: min(330px, calc(100vw - 24px));
+  }
+}
+
+/* ≤1119: минимальный HUD. */
+@media (max-width: 1119px) {
+  :root {
+    --gt-race-w: 320px;
+  }
+
+  .gt-topbar__right {
+    gap: 6px;
+  }
+
+  .gt-money {
+    flex-basis: 200px;
+    padding: 7px 9px 8px;
+  }
+
+  .gt-money__cash {
+    font-size: 20px;
+  }
+
+  .gt-money__rate {
+    font-size: 12px;
+  }
+
+  .gt-actions {
+    gap: 0;
+    padding: 3px;
+  }
+
+  .gt-topbar .gt-iconbtn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .gt-topbar .gt-iconbtn svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .gt-race {
+    padding: 6px 6px 7px 7px;
+  }
+
+  .gt-race__title {
+    font-size: 8.5px;
+    letter-spacing: 0.1em;
+  }
+
+  .gt-race__row {
+    gap: 5px;
+    padding: 0 4px 0 3px;
+  }
+
+  .gt-race__avatar {
+    width: 15px;
+    height: 15px;
+    font-size: 7.5px;
+  }
+
+  .gt-race__name {
+    font-size: 11px;
+  }
+
+  .gt-race__track {
+    flex-basis: 72px;
+  }
+
+  .gt-race__value {
+    flex-basis: 34px;
+    font-size: 9.5px;
+  }
+}
+
+/* ≤959: одна строка HUD больше не вмещает центр — TopBar складывается в две строки
+   (капсула слева сверху; деньги и кнопки — снизу). На этих ширинах GamePage стоит
+   размещать RaceBar ниже TopBar: наш резерв центра отключён. */
+@media (max-width: 959px) {
+  :root {
+    --gt-race-w: min(300px, calc(100vw - 24px));
+    --gt-center-w: 0px;
+  }
+
+  .gt-topbar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding: 8px 10px 0;
+  }
+
+  .gt-topbar__center {
+    display: none;
+  }
+
+  .gt-topbar__left,
+  .gt-topbar__right {
+    flex: 1 1 100%;
+  }
+
+  .gt-money {
+    flex: 0 1 340px;
+  }
+
+  .gt-race__track {
+    flex-basis: 60px;
+  }
+
+  .gt-feed {
+    width: min(300px, calc(100vw - 24px));
+  }
+}
+
+/* ≤520: совсем узкие экраны — прячем таймер и пик, оставляем логотип, эпоху, деньги и кнопки. */
+@media (max-width: 520px) {
+  .gt-timer,
+  .gt-peak {
+    display: none;
+  }
+
+  .gt-money__cash {
+    font-size: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-peak--hot,
+  .gt-feed__item,
+  .gt-race__winner-badge {
+    animation: none;
+  }
+
+  .gt-goal__fill,
+  .gt-race__fill {
+    transition: none;
+  }
+}

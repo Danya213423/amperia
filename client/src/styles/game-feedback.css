@@ -1,0 +1,1002 @@
+/* ==========================================================================
+   АМПЕРИЯ — game-feedback.css
+   Карточка цели (TutorialCard), тосты (ToastHost) и меню матча (GameMenu).
+   Все классы с префиксом `gf-` (кроме корня `.tutorial-card` по контракту GamePage).
+   Импортируется из TutorialCard.jsx / ToastHost.jsx / GameMenu.jsx — Vite дедуплицирует.
+   ========================================================================== */
+
+/* ─────────────── Тоновые переменные (общие для цели и тостов) ─────────────── */
+.gf-t--amber {
+  --gf-tone: var(--amber);
+  --gf-tone-bg: var(--amber-dim);
+  --gf-tone-line: var(--line-amber);
+}
+
+.gf-t--cyan {
+  --gf-tone: var(--cyan);
+  --gf-tone-bg: var(--cyan-dim);
+  --gf-tone-line: rgba(87, 211, 224, 0.35);
+}
+
+.gf-t--green {
+  --gf-tone: var(--green);
+  --gf-tone-bg: var(--green-dim);
+  --gf-tone-line: rgba(99, 214, 139, 0.35);
+}
+
+.gf-t--red {
+  --gf-tone: var(--red);
+  --gf-tone-bg: var(--red-dim);
+  --gf-tone-line: rgba(255, 107, 94, 0.35);
+}
+
+.gf-t--orange {
+  --gf-tone: var(--orange);
+  --gf-tone-bg: var(--orange-dim);
+  --gf-tone-line: rgba(255, 122, 69, 0.35);
+}
+
+/* ==========================================================================
+   1. TutorialCard — компактная glass-карточка цели
+   ========================================================================== */
+.tutorial-card.gf-tut {
+  --gf-tone: var(--amber);
+  --gf-tone-bg: var(--amber-dim);
+  --gf-tone-line: var(--line-amber);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 300px;
+  max-width: 100%;
+  padding: 10px 10px 11px 13px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(120% 95% at 0% 0%, var(--gf-tone-bg) 0%, transparent 58%),
+    linear-gradient(180deg, rgba(19, 31, 36, 0.86) 0%, rgba(12, 19, 22, 0.9) 100%);
+  box-shadow: var(--shadow-md), var(--inset-top);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
+  color: var(--text);
+  font-family: var(--font-body);
+  overflow: hidden;
+  animation: gf-tut-in 360ms var(--ease-out) both;
+}
+
+/* Тоновая полоса слева */
+.tutorial-card.gf-tut::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: linear-gradient(180deg, var(--gf-tone) 0%, rgba(255, 255, 255, 0) 88%);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.tutorial-card.gf-tut.is-collapsed {
+  gap: 0;
+  padding: 9px 10px 9px 13px;
+}
+
+.gf-tut__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.gf-tut__badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  border: 1px solid var(--gf-tone-line);
+  background: var(--gf-tone-bg);
+  color: var(--gf-tone);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.gf-tut__titles {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 1px;
+}
+
+.gf-tut__eyebrow {
+  font-family: var(--font-body);
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gf-tone);
+}
+
+.gf-tut__title {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.gf-tut__toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -3px -2px 0 0;
+  border-radius: 8px;
+  color: var(--text-muted);
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+
+.gf-tut__toggle:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+.gf-tut__toggle:active {
+  transform: scale(0.94);
+}
+
+.gf-tut__toggle svg {
+  transition: transform var(--t-med) var(--ease-out);
+}
+
+/* Развёрнутая карточка: шеврон смотрит вверх (действие — «свернуть») */
+.tutorial-card.gf-tut:not(.is-collapsed) .gf-tut__toggle svg {
+  transform: rotate(180deg);
+}
+
+.gf-tut__body {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-left: 37px; /* выравнивание по заголовку: badge 28 + gap 9 */
+  min-width: 0;
+}
+
+.gf-tut__text {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.48;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.gf-tut__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gf-tut__step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-soft);
+}
+
+.gf-tut__mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text-dim);
+  font-size: 8.5px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--t-med) ease,
+    border-color var(--t-med) ease,
+    color var(--t-med) ease,
+    box-shadow var(--t-med) ease;
+}
+
+.gf-tut__step-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.gf-tut__step.is-done .gf-tut__mark {
+  border-color: transparent;
+  background: var(--green);
+  color: var(--text-ink);
+  box-shadow: 0 0 0 3px var(--green-dim);
+}
+
+.gf-tut__step.is-done .gf-tut__step-text {
+  color: var(--text-dim);
+  text-decoration: line-through;
+  text-decoration-color: rgba(99, 214, 139, 0.55);
+  text-decoration-thickness: 1.5px;
+}
+
+.gf-tut__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 1px;
+}
+
+.gf-tut__bar {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.gf-tut__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gf-tone);
+  box-shadow: 0 0 10px var(--gf-tone);
+  transition: width 420ms var(--ease-out), background-color var(--t-med) ease;
+}
+
+.gf-tut__count {
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.gf-tut__mini {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  min-width: 0;
+}
+
+.gf-tut__mini .gf-tut__bar {
+  flex: 1 1 auto;
+  height: 3px;
+}
+
+.gf-tut__mini .gf-tut__count {
+  flex: none;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+@keyframes gf-tut-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ==========================================================================
+   2. ToastHost — уведомления
+   ========================================================================== */
+.gf-toasts {
+  position: fixed;
+  top: 84px;
+  right: 20px;
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: min(360px, calc(100vw - 40px));
+  pointer-events: none;
+  font-family: var(--font-body);
+}
+
+/* В игре — по центру снизу, над билд-баром */
+.gf-toasts--game {
+  top: auto;
+  right: auto;
+  bottom: 126px;
+  left: 50%;
+  transform: translateX(-50%);
+  align-items: center;
+  width: min(420px, calc(100vw - 32px));
+}
+
+.gf-toast {
+  --gf-tone: var(--amber);
+  --gf-tone-bg: var(--amber-dim);
+  --gf-tone-line: var(--line-amber);
+  --gf-toast-from-y: -10px;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 24px;
+  align-items: start;
+  column-gap: 10px;
+  width: 100%;
+  padding: 11px 10px 13px 13px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(180deg, rgba(23, 36, 41, 0.96) 0%, rgba(14, 22, 26, 0.97) 100%);
+  box-shadow: inset 3px 0 0 0 var(--gf-tone), var(--shadow-md), var(--inset-top);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
+  color: var(--text);
+  overflow: hidden;
+  pointer-events: auto;
+  animation: gf-toast-in 300ms var(--ease-out) both;
+  transition: border-color var(--t-fast) ease;
+}
+
+.gf-toasts--game .gf-toast {
+  --gf-toast-from-y: 12px;
+}
+
+.gf-toast:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.gf-toast__icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  border: 1px solid var(--gf-tone-line);
+  background: var(--gf-tone-bg);
+  color: var(--gf-tone);
+}
+
+.gf-toast__content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 1px;
+}
+
+.gf-toast__title {
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.gf-toast__msg {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.42;
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+}
+
+.gf-toast__close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -1px -1px 0 0;
+  border-radius: 50%;
+  color: var(--text-dim);
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+
+.gf-toast__close:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text);
+}
+
+.gf-toast__close:active {
+  transform: scale(0.94);
+}
+
+/* Полоса-таймер: 100% → 0% за --toast-ttl (ttl задаёт компонент из toast.ttl) */
+.gf-toast__timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--gf-tone);
+  opacity: 0.85;
+  pointer-events: none;
+  animation: gf-toast-timer var(--toast-ttl, 3500ms) linear forwards;
+}
+
+@keyframes gf-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--gf-toast-from-y, -10px)) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gf-toast-timer {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+
+/* ==========================================================================
+   3. GameMenu — содержимое модалки меню матча
+   ========================================================================== */
+.gf-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-family: var(--font-body);
+}
+
+/* Статус-строка: режим + время матча */
+.gf-menu__status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.gf-menu__mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.gf-menu__mode svg {
+  flex: none;
+}
+
+.gf-menu__mode--online {
+  color: var(--cyan);
+}
+
+.gf-menu__mode--offline {
+  color: var(--amber);
+}
+
+.gf-menu__time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+
+.gf-menu__time svg {
+  color: var(--text-dim);
+}
+
+.gf-menu__time-label {
+  letter-spacing: 0.02em;
+}
+
+.gf-menu__time-val {
+  margin-left: 2px;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Секции */
+.gf-menu__sec {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.gf-menu__sec-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.gf-menu__sec-title::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--line);
+}
+
+/* Панель настроек */
+.gf-menu__panel {
+  display: flex;
+  flex-direction: column;
+  padding: 0 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: rgba(8, 13, 15, 0.5);
+}
+
+.gf-menu__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 8px 0;
+}
+
+.gf-menu__row + .gf-menu__row {
+  border-top: 1px solid var(--line);
+}
+
+.gf-menu__row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gf-menu__row-label {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.gf-menu__row-hint {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-dim);
+}
+
+.gf-menu__row.is-disabled .gf-menu__row-label {
+  color: var(--text-muted);
+}
+
+.gf-menu__row-ctrl {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gf-menu__val {
+  width: 38px;
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.gf-menu__row.is-disabled .gf-menu__val {
+  color: var(--text-dim);
+}
+
+/* Тумблер (role="switch") */
+.gf-switch {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  padding: 0;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.08);
+  transition:
+    background-color var(--t-med) ease,
+    border-color var(--t-med) ease,
+    box-shadow var(--t-med) ease;
+}
+
+.gf-switch::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transform: translate(0, -50%);
+  transition:
+    transform var(--t-med) var(--ease-spring),
+    background-color var(--t-med) ease;
+}
+
+.gf-switch:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.gf-switch[aria-checked='true'] {
+  background: var(--amber);
+  border-color: rgba(255, 227, 161, 0.65);
+  box-shadow: 0 0 0 3px rgba(255, 196, 61, 0.14), 0 4px 14px rgba(255, 173, 31, 0.2);
+}
+
+.gf-switch[aria-checked='true']::after {
+  background: var(--text-ink);
+  transform: translate(18px, -50%);
+}
+
+/* Ползунок громкости */
+.gf-range {
+  --gf-range: 70%;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 132px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.gf-range:focus {
+  outline: none;
+}
+
+.gf-range:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+  border-radius: var(--r-pill);
+}
+
+.gf-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(
+    90deg,
+    var(--amber) 0%,
+    var(--amber) var(--gf-range),
+    rgba(255, 255, 255, 0.13) var(--gf-range),
+    rgba(255, 255, 255, 0.13) 100%
+  );
+}
+
+.gf-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--amber);
+  box-shadow: 0 0 0 3px rgba(255, 196, 61, 0.18), 0 2px 6px rgba(0, 0, 0, 0.4);
+  transition: box-shadow var(--t-fast) ease, transform var(--t-fast) ease;
+}
+
+.gf-range:hover::-webkit-slider-thumb {
+  box-shadow: 0 0 0 5px rgba(255, 196, 61, 0.2), 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.gf-range::-moz-range-track {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.gf-range::-moz-range-progress {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--amber);
+}
+
+.gf-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--amber);
+  box-shadow: 0 0 0 3px rgba(255, 196, 61, 0.18), 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.gf-range:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Сегментированный переключатель (качество) */
+.gf-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: rgba(8, 13, 15, 0.62);
+}
+
+.gf-seg__btn {
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid transparent;
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: var(--text-muted);
+  transition:
+    background-color var(--t-fast) ease,
+    color var(--t-fast) ease,
+    border-color var(--t-fast) ease,
+    box-shadow var(--t-fast) ease;
+}
+
+.gf-seg__btn:hover {
+  color: var(--text);
+}
+
+.gf-seg__btn[aria-checked='true'] {
+  background: var(--amber-dim);
+  border-color: var(--line-amber);
+  color: var(--amber-soft);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Список горячих клавиш */
+.gf-menu__keys {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gf-menu__key {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.gf-menu__keyset {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.gf-menu__keyset .kbd {
+  height: 21px;
+  min-width: 21px;
+  padding: 0 6px;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+
+.gf-menu__dash {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text-dim);
+}
+
+.gf-menu__key-label {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-soft);
+}
+
+/* Кнопка «Правила игры» */
+.gf-menu__rules.btn {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 11px 16px;
+  border-radius: var(--r-md);
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.gf-menu__rules.btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.gf-menu__rules-arrow {
+  margin-left: auto;
+  color: var(--text-dim);
+  transition: transform var(--t-med) var(--ease-out), color var(--t-fast) ease;
+}
+
+.gf-menu__rules.btn:hover .gf-menu__rules-arrow {
+  transform: translateX(3px);
+  color: var(--amber);
+}
+
+/* Опасная зона */
+.gf-menu__danger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(255, 107, 94, 0.28);
+  background: linear-gradient(180deg, rgba(255, 107, 94, 0.07) 0%, rgba(255, 107, 94, 0.035) 100%);
+  transition: border-color var(--t-med) ease, background-color var(--t-med) ease;
+}
+
+.gf-menu__danger.is-confirming {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  border-color: rgba(255, 107, 94, 0.5);
+  background: rgba(255, 107, 94, 0.09);
+}
+
+.gf-menu__danger-text {
+  flex: 1 1 250px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gf-menu__danger-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: #ffa69d;
+}
+
+.gf-menu__danger-sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.42;
+  color: var(--text-muted);
+}
+
+.gf-menu__confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.gf-menu__confirm-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 107, 94, 0.35);
+  background: var(--red-dim);
+  color: var(--red);
+}
+
+.gf-menu__confirm-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gf-menu__confirm-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.gf-menu__confirm-text p {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+
+.gf-menu__confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gf-menu__continue.btn {
+  min-width: 210px;
+}
+
+/* ==========================================================================
+   4. Адаптив
+   ========================================================================== */
+@media (max-width: 620px) {
+  .gf-menu__keys {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .gf-toasts {
+    top: 76px;
+    right: 12px;
+    width: calc(100vw - 24px);
+  }
+
+  .gf-toasts.gf-toasts--game {
+    top: auto;
+    right: auto;
+    bottom: 118px;
+  }
+
+  .gf-menu__panel {
+    padding: 0 12px;
+  }
+
+  .gf-menu__row {
+    gap: 10px;
+  }
+
+  .gf-range {
+    width: 100px;
+  }
+
+  .gf-menu__continue.btn {
+    width: 100%;
+  }
+}

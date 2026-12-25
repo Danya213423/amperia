@@ -1,0 +1,35 @@
+# Render Blueprint для «АМПЕРИИ».
+# Документация: https://render.com/docs/blueprint-spec
+#
+# Бесплатный web service: сервер раздаёт собранный клиент (dist) и Socket.IO,
+# профили игроков хранятся в DATA_DIR/store.json.
+#
+# Важно: на плане free файловая система эфемерная (данные пропадают при редеплое,
+# перезапуске и после засыпания сервиса). Для постоянного хранения подключите
+# платный диск (см. закомментированный блок disk ниже) или внешнюю БД.
+
+services:
+  - type: web
+    name: amperia
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # Vite 8 требует Node ^20.19 || >=22.12; Vitest 5 — >=22.12, поэтому фиксируем 22.12.0.
+      - key: NODE_VERSION
+        value: 22.12.0
+      # Каталог для store.json (профили и лидерборд). На Render это путь внутри репозитория.
+      - key: DATA_DIR
+        value: /opt/render/project/src/data
+      # NODE_ENV Render выставляет сам (production); PORT тоже передаётся сервисом автоматически.
+    # Постоянный диск доступен только на платных инстансах. Чтобы включить хранение профилей:
+    # 1) смените plan на платный (например, starter);
+    # 2) раскомментируйте блок ниже и убедитесь, что DATA_DIR указывает на точку монтирования.
+    # disk:
+    #   name: amperia-data
+    #   mountPath: /opt/render/project/src/data
+    #   sizeGB: 1

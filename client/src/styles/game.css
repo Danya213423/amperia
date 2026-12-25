@@ -1,0 +1,435 @@
+/* ==========================================================================
+   АМПЕРИЯ — game.css
+   Раскладка игрового экрана (GamePage): сцена, виньетка, HUD-слои и заглушки.
+   Стили самих HUD-компонентов живут в game-top / game-build / game-panel /
+   game-feedback / game-over.css; здесь — только позиционирование и адаптив.
+
+   Слои (внутри .game-page, isolation: isolate):
+     0  .game-canvas      — WebGL-сцена
+     2  .game-vignette    — тёмная виньетка поверх сцены, под HUD
+     4  .game-hud         — HUD (topbar, racebar, колонки, док)
+     55 .gb-hover         — тултип сцены (свой z-index в game-build.css)
+     65 .gf-toasts        — тосты (глобальный ToastHost в App)
+     70 .go-overlay       — итоги матча
+     80 .modal            — GameMenu / модалки
+     44 .game-loading / 45 .game-error — заглушки вместо сцены
+   ========================================================================== */
+
+body.screen-game {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.game-page {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #070c0e;
+  color: var(--text);
+  font-family: var(--font-body);
+  isolation: isolate;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ───────────────────────────── Сцена и виньетка ───────────────────────────── */
+
+.game-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 520ms ease;
+  background: radial-gradient(ellipse 80% 70% at 50% 45%, #0c181c 0%, #070c0e 72%);
+}
+
+.game-canvas.is-ready {
+  opacity: 1;
+}
+
+.game-canvas canvas {
+  display: block;
+  outline: none;
+  touch-action: none;
+}
+
+.game-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(4, 8, 10, 0.5) 0%, rgba(4, 8, 10, 0) 15%, rgba(4, 8, 10, 0) 76%, rgba(4, 8, 10, 0.58) 100%),
+    radial-gradient(ellipse 78% 72% at 50% 48%, rgba(3, 7, 9, 0) 46%, rgba(3, 7, 9, 0.44) 100%);
+}
+
+/* ───────────────────────────── HUD-контейнер ───────────────────────────── */
+
+.game-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  font-family: var(--font-body);
+  color: var(--text);
+}
+
+/* Контейнеры не перехватывают мышь — сцена получает все события под ними. */
+.game-hud button,
+.game-hud a,
+.game-hud input,
+.game-hud select,
+.game-hud [role='button'] {
+  pointer-events: auto;
+}
+
+/* ── TopBar ── */
+.game-topbar-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* ── RaceBar + ModeBanner (стек по центру под верхней панелью) ── */
+.game-racebar-wrap {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(calc(var(--gt-race-w, 440px) + 100px), calc(100vw - 700px));
+  min-width: var(--gt-race-w, 440px);
+  max-width: calc(100vw - 24px);
+  pointer-events: none;
+}
+
+.game-racebar-wrap > * {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+.game-racebar-wrap .gt-race {
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+.game-racebar-wrap .gb-banner {
+  max-width: 100%;
+}
+
+/* ── Левая колонка: цель + лента событий ── */
+.game-left-col {
+  position: absolute;
+  top: 76px;
+  left: 16px;
+  z-index: 4;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.game-left-col .tutorial-card,
+.game-left-col .gt-feed__item {
+  pointer-events: auto;
+}
+
+.game-left-col .tutorial-card {
+  width: 100%;
+}
+
+.game-left-col .gt-feed {
+  width: 100%;
+  max-width: 100%;
+}
+
+/* ── Правая колонка: панель управления ── */
+.game-right-col {
+  position: absolute;
+  top: 124px;
+  right: 16px;
+  /* Нижний док: 16px отступ + 107px высота + 9px зазор. */
+  bottom: calc(132px + env(safe-area-inset-bottom, 0px));
+  z-index: 4;
+  width: 332px;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  --right-panel-w: 100%;
+}
+
+.game-right-col > * {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 100%;
+  pointer-events: auto;
+}
+
+.game-right-col .gp-panel {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+}
+
+/* ── Нижний док сборки ── */
+/* BuildBar (.gb-dock) позиционируется сам (absolute, по центру внизу),
+   поэтому обёртка — полноэкранный неинтерактивный слой-якорь. */
+.game-bottom-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.game-bottom-wrap .gb-dock {
+  pointer-events: auto;
+}
+
+/* ───────────────────────────── Заглушка загрузки ───────────────────────────── */
+
+.game-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 44;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  pointer-events: auto;
+  background:
+    radial-gradient(ellipse 70% 58% at 50% 42%, rgba(17, 30, 35, 0.96) 0%, rgba(6, 11, 13, 0.985) 72%, #05090b 100%);
+}
+
+.game-loading__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(410px, 100%);
+  padding: 28px 28px 26px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(19, 31, 36, 0.88) 0%, rgba(10, 16, 19, 0.94) 100%);
+  box-shadow: var(--shadow-lg), var(--inset-top);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+  backdrop-filter: blur(14px) saturate(120%);
+}
+
+.game-loading__spin {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 196, 61, 0.16);
+  border-top-color: var(--amber);
+  box-shadow: 0 0 22px rgba(255, 196, 61, 0.16);
+  animation: gameSpin 0.95s linear infinite;
+}
+
+.game-loading__eyebrow {
+  margin: 0;
+  color: var(--amber);
+}
+
+.game-loading__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.game-loading__text {
+  margin: 0 0 10px;
+  max-width: 300px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* ───────────────────────────── Заглушка ошибки WebGL ───────────────────────────── */
+
+.game-page--error {
+  background:
+    radial-gradient(1100px 620px at 50% 18%, rgba(255, 107, 94, 0.1), transparent 62%),
+    radial-gradient(900px 600px at 50% 92%, rgba(255, 196, 61, 0.07), transparent 64%),
+    #070c0e;
+}
+
+.game-error {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  pointer-events: auto;
+}
+
+.game-error__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(500px, 100%);
+  padding: 30px 30px 28px;
+  border-radius: var(--r-lg);
+  border: 1px solid rgba(255, 107, 94, 0.28);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 107, 94, 0.09) 0%, transparent 58%),
+    linear-gradient(180deg, rgba(23, 35, 41, 0.96) 0%, rgba(10, 16, 19, 0.98) 100%);
+  box-shadow: var(--shadow-lg), var(--inset-top);
+}
+
+.game-error__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 2px;
+  border-radius: 16px;
+  color: var(--red);
+  background: var(--red-dim);
+  border: 1px solid rgba(255, 107, 94, 0.36);
+}
+
+.game-error__eyebrow {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.game-error__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 2.6vw, 1.7rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.game-error__text {
+  margin: 2px 0 0;
+  max-width: 420px;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+}
+
+.game-error__hint {
+  margin: 0 0 10px;
+  max-width: 400px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+@keyframes gameSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ══════════════════════════════ Адаптив ══════════════════════════════ */
+
+/* ≤1439: TopBar чуть ниже (padding 10 + кластер 46), деньги компактнее. */
+@media (max-width: 1439px) {
+  .game-left-col {
+    top: 68px;
+  }
+
+  .game-right-col {
+    top: 116px;
+  }
+}
+
+/* ≤1200: правая панель 300px, левая колонка 270px. */
+@media (max-width: 1200px) {
+  .game-left-col {
+    left: 14px;
+    width: 270px;
+  }
+
+  .game-right-col {
+    right: 14px;
+    width: 300px;
+  }
+}
+
+/* ≤1060: левая колонка скрывается, правая 280px, центр ужимается под неё. */
+@media (max-width: 1060px) {
+  .game-left-col {
+    display: none;
+  }
+
+  .game-right-col {
+    right: 12px;
+    width: 280px;
+  }
+
+  .game-racebar-wrap {
+    width: min(420px, calc(100vw - 592px));
+    min-width: 0;
+  }
+}
+
+/* ≤959: TopBar переносится в две строки — RaceBar и правая панель ниже него. */
+@media (max-width: 959px) {
+  .game-racebar-wrap {
+    top: 166px;
+  }
+
+  .game-right-col {
+    top: 166px;
+  }
+}
+
+/* ≤899: правая панель скрывается, центру снова просторно. */
+@media (max-width: 899px) {
+  .game-right-col {
+    display: none;
+  }
+
+  .game-racebar-wrap {
+    width: min(420px, calc(100vw - 24px));
+  }
+}
+
+/* ≤560: компактные отступы заглушек и центровка. */
+@media (max-width: 560px) {
+  .game-loading__card,
+  .game-error__card {
+    padding: 22px 18px 20px;
+  }
+
+  .game-racebar-wrap {
+    top: 162px;
+  }
+}
+
+/* Уважение к prefers-reduced-motion. */
+@media (prefers-reduced-motion: reduce) {
+  .game-canvas {
+    transition: none;
+  }
+
+  .game-loading__spin {
+    animation-duration: 2.6s;
+  }
+}

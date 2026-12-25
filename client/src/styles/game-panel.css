@@ -1,0 +1,1561 @@
+/* ==========================================================================
+   АМПЕРИЯ — правая панель игры: выделенный объект, «Технологии», «Рынки».
+   Все классы с префиксом gp-. Стили опираются только на токены tokens.css.
+   Высоту панели задаёт GamePage (обёртка с ограничением высоты);
+   внутри панели работает собственный скролл .gp-panel__scroll.
+   ========================================================================== */
+
+/* ────────────────────────────── Каркас панели ────────────────────────────── */
+
+.gp-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: var(--right-panel-w, 330px);
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: auto;
+  isolation: isolate;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: 1.45;
+  background:
+    radial-gradient(120% 55% at 100% 0%, rgba(255, 196, 61, 0.09) 0%, rgba(255, 196, 61, 0) 62%),
+    linear-gradient(180deg, rgba(21, 33, 38, 0.94) 0%, rgba(11, 17, 20, 0.96) 100%);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg), var(--inset-top);
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+
+.gp-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0 22px auto 22px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 196, 61, 0.6), transparent);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.gp-panel__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 12px 14px 14px;
+  scrollbar-gutter: stable;
+}
+
+.gp-panel__scroll:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--r-lg);
+}
+
+.gp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gp-selection {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.gp-body {
+  padding-top: 12px;
+}
+
+/* ────────────────────────────── Вкладки ────────────────────────────── */
+
+.gp-tabs {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+  padding: 8px;
+  background: rgba(8, 12, 14, 0.52);
+  border-bottom: 1px solid var(--line);
+}
+
+.gp-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 8px 6px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  white-space: nowrap;
+  transition:
+    color var(--t-fast) ease,
+    background-color var(--t-fast) ease,
+    border-color var(--t-fast) ease,
+    box-shadow var(--t-fast) ease;
+}
+
+.gp-tab > svg {
+  flex: none;
+  opacity: 0.85;
+}
+
+.gp-tab:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.gp-tab--active {
+  color: var(--amber-soft);
+  background: var(--amber-dim);
+  border-color: var(--line-amber);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+.gp-tab--active > svg {
+  color: var(--amber);
+  opacity: 1;
+}
+
+.gp-tab__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  padding: 1px 5px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+}
+
+.gp-tab--active .gp-tab__count {
+  background: rgba(255, 196, 61, 0.2);
+  color: var(--amber-soft);
+}
+
+.gp-tab__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 0 3px rgba(255, 196, 61, 0.18), 0 0 10px rgba(255, 196, 61, 0.85);
+  animation: gp-pulse 1.8s ease-in-out infinite;
+}
+
+/* ────────────────────────────── Шапка выделенного объекта ────────────────────────────── */
+
+.gp-head {
+  flex: none;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  column-gap: 11px;
+  align-items: start;
+  padding: 13px 11px 12px 14px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0) 100%);
+}
+
+.gp-head__icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: var(--amber);
+  background: var(--amber-dim);
+  border: 1px solid var(--line-amber);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+.gp-head__icon--accent {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--line-strong);
+}
+
+.gp-head__icon--locked {
+  color: var(--text-dim);
+  background: rgba(255, 255, 255, 0.035);
+  border-color: var(--line);
+}
+
+.gp-head__main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gp-head__kicker {
+  padding-top: 2px;
+  font-family: var(--font-body);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.45;
+  text-transform: uppercase;
+  color: var(--amber);
+  overflow-wrap: anywhere;
+}
+
+.gp-head__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+}
+
+.gp-head__title {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.gp-head__focus {
+  align-self: flex-start;
+  margin-top: 7px;
+  color: var(--text-soft);
+}
+
+.gp-head__close {
+  margin: -3px -3px 0 0;
+  color: var(--text-muted);
+}
+
+.gp-head__close:hover:not(:disabled) {
+  color: var(--text);
+}
+
+/* ────────────────────────────── Бейджи, теги, текстовые утилиты ────────────────────────────── */
+
+.gp-badge {
+  gap: 5px;
+  padding: 3px 8px;
+  font-size: 0.66rem;
+  letter-spacing: 0.045em;
+}
+
+.gp-badge > svg {
+  flex: none;
+}
+
+.gp-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 1.55;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.gp-arrow {
+  color: var(--text-dim);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ────────────────────────────── Тексты и секции ────────────────────────────── */
+
+.gp-desc {
+  font-size: 0.82rem;
+  line-height: 1.52;
+  color: var(--text-muted);
+}
+
+.gp-caption {
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.gp-lead {
+  font-size: 0.78rem;
+  line-height: 1.48;
+  color: var(--text-muted);
+}
+
+.gp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.gp-section__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  line-height: 1.45;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.gp-stats {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 12px;
+  border-radius: var(--r-md);
+  background: rgba(8, 12, 14, 0.44);
+  border: 1px solid var(--line);
+}
+
+.gp-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.gp-stat + .gp-stat {
+  border-top: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.gp-stat__label {
+  flex: none;
+  max-width: 58%;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.gp-stat__value {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 2px 6px;
+  text-align: right;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-stat__strong {
+  font-weight: 800;
+  color: var(--text);
+}
+
+.gp-stat__sub {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.gp-wire-ends {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 2px 5px;
+  font-weight: 700;
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+}
+
+/* ────────────────────────────── Прогресс-бары, таймеры, метры ────────────────────────────── */
+
+.gp-progress {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.085);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.gp-progress__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--amber-strong), var(--amber));
+  box-shadow: 0 0 10px rgba(255, 196, 61, 0.35);
+  transition: width var(--t-med) linear;
+}
+
+.gp-progress__fill--green {
+  background: linear-gradient(90deg, #3fbf76, var(--green));
+  box-shadow: 0 0 10px rgba(99, 214, 139, 0.32);
+}
+
+.gp-progress__fill--cyan {
+  background: linear-gradient(90deg, #2fb4c4, var(--cyan));
+  box-shadow: 0 0 10px rgba(87, 211, 224, 0.3);
+}
+
+.gp-progress__fill--soft {
+  background: linear-gradient(90deg, rgba(255, 196, 61, 0.5), rgba(255, 227, 161, 0.78));
+  box-shadow: none;
+}
+
+.gp-progress__fill--red {
+  background: linear-gradient(90deg, #e2503f, var(--red));
+  box-shadow: 0 0 10px rgba(255, 107, 94, 0.3);
+}
+
+.gp-timer {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: rgba(255, 196, 61, 0.065);
+  border: 1px solid rgba(255, 196, 61, 0.2);
+}
+
+.gp-timer__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+
+.gp-timer__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--amber-soft);
+}
+
+.gp-timer__label > svg {
+  flex: none;
+  color: var(--amber);
+}
+
+.gp-timer__left {
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gp-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: rgba(8, 12, 14, 0.44);
+  border: 1px solid var(--line);
+}
+
+.gp-meter--tight {
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: rgba(8, 12, 14, 0.36);
+}
+
+.gp-meter--slim {
+  padding: 9px 12px;
+}
+
+.gp-meter__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+
+.gp-meter__label {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  line-height: 1.45;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.gp-meter__value {
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--text);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-meter__of {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.gp-meter__foot {
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.42;
+  color: var(--text-muted);
+}
+
+.gp-meter__foot strong {
+  font-weight: 800;
+  color: var(--text-soft);
+}
+
+/* Акцентная плашка (пропускная способность кабеля) */
+.gp-highlight {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 11px;
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, rgba(255, 196, 61, 0.1) 0%, rgba(255, 196, 61, 0.03) 100%);
+  border: 1px solid rgba(255, 196, 61, 0.22);
+}
+
+.gp-highlight__label {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  line-height: 1.45;
+  text-transform: uppercase;
+  color: var(--amber-soft);
+  opacity: 0.85;
+}
+
+.gp-highlight__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 7px;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.32;
+  color: var(--amber);
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-highlight__value .gp-arrow {
+  color: rgba(255, 227, 161, 0.6);
+}
+
+.gp-highlight__next {
+  color: var(--text);
+}
+
+.gp-highlight__value .gp-tag {
+  font-family: var(--font-body);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--amber-soft);
+  border-color: var(--line-amber);
+  background: var(--amber-dim);
+}
+
+/* ────────────────────────────── Заметки и подсказки ────────────────────────────── */
+
+.gp-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-muted);
+  font-size: 0.77rem;
+  line-height: 1.45;
+}
+
+.gp-note > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.gp-note__body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.gp-note__title {
+  display: block;
+  font-weight: 800;
+  color: inherit;
+}
+
+.gp-note--warn {
+  color: #ffe0a0;
+  background: var(--amber-dim);
+  border-color: rgba(255, 196, 61, 0.28);
+}
+
+.gp-note--ok {
+  color: #a9edc0;
+  background: var(--green-dim);
+  border-color: rgba(99, 214, 139, 0.3);
+}
+
+.gp-note--danger {
+  color: #ffb5ae;
+  background: var(--red-dim);
+  border-color: rgba(255, 107, 94, 0.3);
+}
+
+.gp-note--info {
+  color: #a9e9f0;
+  background: var(--cyan-dim);
+  border-color: rgba(87, 211, 224, 0.26);
+}
+
+.gp-note--muted {
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.gp-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.42;
+  color: var(--text-muted);
+}
+
+.gp-hint > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.gp-hint > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.gp-hint--warn {
+  color: var(--amber-soft);
+}
+
+.gp-hint--danger {
+  color: #ffada5;
+}
+
+.gp-hint--ok {
+  color: #9fe8b8;
+}
+
+.gp-hint--info {
+  color: #9fe4ec;
+}
+
+.gp-hint--muted {
+  color: var(--text-muted);
+}
+
+.gp-static-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+  color: var(--text-dim);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.gp-static-note > svg {
+  flex: none;
+}
+
+/* ────────────────────────────── Кнопки действий ────────────────────────────── */
+
+.gp-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gp-upgrade {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gp-actions > .gp-upgrade + .gp-demolish {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.gp-action.btn {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 2px;
+  height: auto;
+  min-height: 42px;
+  padding: 9px 12px;
+  border-radius: var(--r-md);
+  white-space: normal;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.gp-action__title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.gp-action__title > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.gp-action__meta {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  opacity: 0.82;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-action.btn--danger {
+  min-height: 36px;
+  padding: 8px 12px;
+}
+
+.gp-upgrade .gp-action.btn--secondary {
+  min-height: 36px;
+}
+
+/* ────────────────────────────── Сводка сети (Технологии) ────────────────────────────── */
+
+.gp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px;
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.gp-net__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gp-net__rates {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gp-rate {
+  font-size: 0.76rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--amber-soft);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-rate__peak {
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background: var(--amber);
+  color: var(--text-ink);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.55;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+.gp-net__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.gp-netstat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 9px 8px;
+  border-radius: 12px;
+  background: rgba(8, 12, 14, 0.46);
+  border: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.gp-netstat__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  line-height: 1.3;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.gp-netstat__label > svg {
+  flex: none;
+  color: var(--text-dim);
+}
+
+.gp-netstat__value {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-netstat__value--amber {
+  color: var(--amber);
+}
+
+.gp-net__meter {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 1px;
+}
+
+.gp-net__meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.gp-net__meter-head strong {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ────────────────────────────── Дорожная карта эпох ────────────────────────────── */
+
+.gp-era-section {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.gp-era-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.gp-era-section__count {
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.gp-roadmap {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gp-era {
+  --gp-era-accent: var(--amber);
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  column-gap: 10px;
+  padding-bottom: 10px;
+}
+
+.gp-era:last-child {
+  padding-bottom: 0;
+}
+
+.gp-era:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 26px;
+  bottom: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.gp-era--done:not(:last-child)::before {
+  background: linear-gradient(180deg, rgba(99, 214, 139, 0.55), rgba(255, 255, 255, 0.08));
+}
+
+.gp-era--current:not(:last-child)::before {
+  background: linear-gradient(180deg, rgba(255, 196, 61, 0.6), rgba(255, 255, 255, 0.08));
+}
+
+.gp-era__node {
+  position: relative;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-solid);
+  color: var(--text-dim);
+}
+
+.gp-era--done .gp-era__node {
+  color: #0b1811;
+  background: linear-gradient(180deg, #86e3a8 0%, var(--green) 100%);
+  border-color: rgba(99, 214, 139, 0.65);
+  box-shadow: 0 0 12px rgba(99, 214, 139, 0.22);
+}
+
+.gp-era--current .gp-era__node {
+  color: var(--text-ink);
+  background: var(--gp-era-accent);
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.05), 0 0 16px var(--amber-glow);
+}
+
+.gp-era--next .gp-era__node {
+  color: var(--amber);
+  background: var(--amber-dim);
+  border-color: var(--line-amber);
+}
+
+.gp-era--future .gp-era__node {
+  color: var(--text-dim);
+  background: rgba(255, 255, 255, 0.03);
+  border-color: var(--line);
+}
+
+.gp-era__main {
+  min-width: 0;
+}
+
+.gp-era__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+}
+
+.gp-era__name {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+}
+
+.gp-era--future .gp-era__name {
+  color: var(--text-dim);
+}
+
+.gp-era__tag {
+  flex: none;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.gp-era--done .gp-era__tag {
+  color: rgba(99, 214, 139, 0.85);
+}
+
+.gp-era__card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 11px 11px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.gp-era__card--current {
+  border-color: var(--line-strong);
+  border-left: 3px solid var(--gp-era-accent);
+  padding-left: 11px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.018) 100%);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.gp-era__card--next {
+  background: linear-gradient(180deg, rgba(255, 196, 61, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
+  border-color: rgba(255, 196, 61, 0.2);
+}
+
+.gp-era__eyebrow {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  line-height: 1.45;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.gp-era__card--current .gp-era__eyebrow {
+  color: var(--gp-era-accent, var(--amber));
+}
+
+.gp-era__card--next .gp-era__eyebrow {
+  color: var(--amber-soft);
+  opacity: 0.86;
+}
+
+.gp-era__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.26;
+  color: var(--text);
+}
+
+.gp-era__card--next .gp-era__title {
+  font-size: 0.9rem;
+}
+
+.gp-era__tagline {
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--amber-soft);
+}
+
+.gp-era__desc {
+  font-size: 0.77rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* Условия исследования */
+.gp-reqs {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 1px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.gp-reqs__title {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  line-height: 1.45;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.gp-reqs__group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gp-reqrow {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  column-gap: 7px;
+  row-gap: 3px;
+  align-items: center;
+}
+
+.gp-reqrow__mark {
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  background: rgba(8, 12, 14, 0.5);
+  color: transparent;
+}
+
+.gp-reqrow.is-done .gp-reqrow__mark {
+  border-color: transparent;
+  background: var(--green);
+  color: #0b1811;
+  box-shadow: 0 0 10px rgba(99, 214, 139, 0.3);
+}
+
+.gp-reqrow__label {
+  min-width: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+}
+
+.gp-reqrow__value {
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--amber-soft);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-reqrow.is-done .gp-reqrow__value {
+  color: #9fe8b8;
+}
+
+.gp-reqrow__track {
+  grid-column: 2 / 4;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.085);
+  overflow: hidden;
+}
+
+.gp-reqrow__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--amber-strong), var(--amber));
+  transition: width var(--t-med) linear;
+}
+
+.gp-reqrow.is-done .gp-reqrow__fill {
+  background: linear-gradient(90deg, #3fbf76, var(--green));
+}
+
+.gp-research__cost {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 1px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.gp-research__cost-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.gp-research__cost-value {
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--amber);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-research__cost-value.is-short {
+  color: var(--red);
+}
+
+.gp-research__btn.btn {
+  min-height: 38px;
+  height: auto;
+  padding: 9px 12px;
+  gap: 6px;
+  white-space: normal;
+  line-height: 1.2;
+}
+
+/* Финал дорожной карты */
+.gp-final {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: linear-gradient(135deg, rgba(255, 196, 61, 0.16) 0%, rgba(255, 122, 69, 0.08) 100%);
+  border: 1px solid var(--line-amber);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.gp-final__icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffd35f 0%, var(--amber) 100%);
+  color: var(--text-ink);
+  box-shadow: var(--shadow-amber);
+}
+
+.gp-final__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.gp-final__title {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.38;
+  color: var(--text);
+}
+
+.gp-final__sub {
+  font-size: 0.73rem;
+  line-height: 1.42;
+  color: var(--text-muted);
+}
+
+/* ────────────────────────────── Карточки рынков ────────────────────────────── */
+
+.gp-city {
+  --gp-city-accent: var(--amber);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 11px 11px 12px;
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.018) 100%);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.gp-city--locked {
+  background: rgba(255, 255, 255, 0.018);
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.gp-city--busy {
+  border-color: rgba(255, 196, 61, 0.24);
+}
+
+.gp-city__head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.gp-city__icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  color: var(--gp-city-accent);
+  background: rgba(8, 12, 14, 0.52);
+  border: 1px solid var(--line);
+}
+
+.gp-city--locked .gp-city__icon {
+  color: var(--text-muted);
+}
+
+.gp-city__titles {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.gp-city__name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.gp-city--locked .gp-city__name {
+  color: var(--text-soft);
+}
+
+.gp-city__sub {
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.gp-city__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gp-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gp-row__label {
+  flex: none;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.gp-row__value {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 2px 6px;
+  text-align: right;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-row__value strong {
+  font-weight: 800;
+  color: var(--text);
+}
+
+.gp-city__level {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gp-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+}
+
+.gp-pips__pip {
+  width: 14px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.gp-pips__pip.is-on {
+  background: linear-gradient(90deg, var(--amber-strong), var(--amber));
+  box-shadow: 0 0 8px rgba(255, 196, 61, 0.3);
+}
+
+.gp-pips__pip.is-next {
+  background: rgba(255, 196, 61, 0.34);
+  animation: gp-pulse-soft 1.6s ease-in-out infinite;
+}
+
+.gp-city__level-text {
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-muted);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-city__actions {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 1px;
+}
+
+.gp-city__upgrade.btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 34px;
+  height: auto;
+  padding: 7px 10px;
+  border-radius: 12px;
+  white-space: normal;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.gp-city__upgrade.btn > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.gp-city__focus.btn {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  align-self: center;
+  color: var(--text-soft);
+}
+
+.gp-city__focus.btn:hover:not(:disabled) {
+  color: var(--amber-soft);
+}
+
+.gp-city__buy.btn {
+  min-height: 36px;
+  height: auto;
+  padding: 8px 12px;
+  border-radius: 12px;
+  white-space: normal;
+  line-height: 1.2;
+}
+
+/* ────────────────────────────── Утилиты цвета (в конце — перекрывают базовые) ────────────────────────────── */
+
+.gp-text-amber {
+  color: var(--amber) !important;
+}
+
+.gp-text-green {
+  color: var(--green) !important;
+}
+
+.gp-text-red {
+  color: var(--red) !important;
+}
+
+/* ────────────────────────────── Анимации и адаптив ────────────────────────────── */
+
+@keyframes gp-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes gp-pulse-soft {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 1024px) {
+  .gp-panel {
+    width: min(var(--right-panel-w, 330px), 100%);
+  }
+}
+
+@media (max-width: 520px) {
+  .gp-panel__scroll {
+    padding: 12px;
+  }
+
+  .gp-head {
+    padding: 12px 10px 11px 12px;
+  }
+
+  .gp-netstat__value {
+    font-size: 0.68rem;
+  }
+}
