@@ -272,7 +272,57 @@ Workflow [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) соб�
 
 ---
 
-## 7. Ограничения и типичные проблемы
+## 7. Действующий сервер на KVM
+
+Онлайн-сервер игры развёрнут на отдельной KVM-машине и доступен по адресу **http://77.90.52.175:3000** (порт `3000` был свободен; nginx на 80/443 и остальные сервисы хоста не изменялись).
+
+| Параметр | Значение |
+| --- | --- |
+| ОС | Ubuntu 22.04.5 LTS, x86_64 |
+| Порт | `3000` (HTTP + Socket.IO, same-origin, CORS не требуется) |
+| Runtime | Node.js `v22.12.0` в `/opt/amperia/node` (скачан с nodejs.org, SHA-256 сверен) |
+| Приложение | `/opt/amperia/app`: `dist/` (собранный клиент), `server/`, `shared/`, только production-зависимости `express` + `socket.io` |
+| Данные | `/opt/amperia/data/store.json` (владелец — системный пользователь `amperia`) |
+| Сервис | systemd `amperia-game.service` (`User=amperia`, `Restart=always`, автозапуск включён) |
+| Health-check | `curl http://127.0.0.1:3000/api/health` или `http://77.90.52.175:3000/api/health` |
+
+Сервис изолирован от остальных приложений на хосте: собственный каталог `/opt/amperia`, собственный пользователь `amperia`, собственный systemd-юнит и порт. Nginx, firewall (UFW выключен, INPUT ACCEPT) и чужие процессы не трогались.
+
+### Обновление приложения на KVM
+
+Сборка и деплой выполняются с машины разработчика (нужны `npm`, `tar`, PuTTY `pscp`/`plink` или обычный `scp`/`ssh`):
+
+1. Собрать клиент: `npm run build` (получится `dist/`).
+2. Собрать компактный рантайм-бандл: `dist/`, `server/` (без `server/data`), `shared/`, минимальный `package.json` с `"type": "module"` и зависимостями `express` + `socket.io`, а также `node_modules` с production-зависимостями (`npm install --omit=dev --ignore-scripts --no-audit --no-fund`). Упаковать в `amperia-app.tar.gz`.
+3. Загрузить архив на хост (например, `pscp amperia-app.tar.gz root@77.90.52.175:/tmp/`).
+4. На хосте: распаковать в `/opt/amperia/app`, выставить владельца `amperia:amperia`, перезапустить сервис:
+
+```bash
+rm -rf /opt/amperia/app && mkdir -p /opt/amperia/app
+tar -xzf /tmp/amperia-app.tar.gz -C /opt/amperia/app
+rm -f /tmp/amperia-app.tar.gz
+chown -R amperia:amperia /opt/amperia/app /opt/amperia/data
+chmod -R u+rwX,go+rX,go-w /opt/amperia/app
+systemctl restart amperia-game
+systemctl is-active amperia-game
+curl -fsS http://127.0.0.1:3000/api/health
+```
+
+### Полезные команды на хосте
+
+```bash
+systemctl status amperia-game --no-pager   # состояние
+journalctl -u amperia-game -n 100 --no-pager # логи
+systemctl restart amperia-game              # перезапуск (активные матчи сбросятся, профили сохранятся)
+systemctl stop amperia-game                 # остановить только игру
+ss -ltnp | grep ':3000 '                    # проверить порт
+```
+
+Профили и лидерборд лежат в `/opt/amperia/data/store.json` и переживают перезапуск сервиса. При обновлении, меняющем формат данных, делайте резервную копию этого файла.
+
+---
+
+## 8. Ограничения и типичные проблемы
 
 | Симптом | Причина / решение |
 | --- | --- |

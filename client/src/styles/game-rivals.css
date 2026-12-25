@@ -1,0 +1,242 @@
+/* «Поля соперников» — мини-карты владений противников в левой колонке HUD. */
+.rv-panel {
+  width: 100%;
+  pointer-events: auto;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(110% 70% at 0% 0%, rgba(255, 196, 61, 0.07), transparent 55%),
+    linear-gradient(180deg, rgba(19, 31, 35, 0.94) 0%, rgba(10, 16, 19, 0.95) 100%);
+  box-shadow: var(--shadow-md), var(--inset-top);
+  backdrop-filter: blur(14px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+}
+
+.rv-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--t-fast) ease;
+}
+
+.rv-head:hover {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.rv-head:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+  border-radius: var(--r-md);
+}
+
+.rv-head__icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 7px;
+  color: var(--amber);
+  background: var(--amber-dim);
+  border: 1px solid var(--line-amber);
+}
+
+.rv-head__title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rv-head__count {
+  flex: none;
+  min-width: 20px;
+  height: 19px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.rv-head__chev {
+  flex: none;
+  display: inline-flex;
+  color: var(--text-dim);
+  transition: transform var(--t-med) var(--ease-out);
+}
+
+.rv-head__chev.is-open {
+  transform: rotate(180deg);
+}
+
+.rv-grid {
+  display: grid;
+  gap: 7px;
+  padding: 0 8px 8px;
+}
+
+.rv-card {
+  min-width: 0;
+  padding: 4px 4px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-top-color: color-mix(in srgb, var(--rv-color, var(--amber)) 48%, transparent);
+  background: rgba(7, 12, 14, 0.6);
+  transition:
+    border-color var(--t-fast) ease,
+    transform var(--t-fast) ease,
+    background-color var(--t-fast) ease;
+}
+
+.rv-card:hover {
+  border-color: color-mix(in srgb, var(--rv-color, var(--amber)) 60%, var(--line));
+  background: rgba(12, 19, 22, 0.78);
+  transform: translateY(-1px);
+}
+
+.rv-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 28 / 18;
+  border-radius: 6px;
+  background: #0a1315;
+  overflow: hidden;
+}
+
+.rv-map__bg {
+  fill: #142326;
+}
+
+.rv-map__gridline {
+  stroke: rgba(255, 255, 255, 0.05);
+  stroke-width: 0.25;
+}
+
+.rv-map__water rect {
+  fill: rgba(76, 198, 224, 0.23);
+}
+
+.rv-map__wire {
+  pointer-events: none;
+}
+
+.rv-map__wire--upgrading {
+  stroke-dasharray: 1.6 1;
+}
+
+.rv-card__top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  min-width: 0;
+}
+
+.rv-card__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rv-color, var(--amber));
+  box-shadow: 0 0 6px var(--rv-color, var(--amber));
+}
+
+.rv-card__name {
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rv-card__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 2px;
+  min-width: 0;
+}
+
+.rv-card__era {
+  min-width: 0;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rv-card__rate {
+  flex: none;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+.rv-card__energy {
+  height: 3px;
+  margin-top: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.rv-card__energy-fill {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--rv-color, var(--amber)), var(--amber-soft));
+  transition: width 260ms linear;
+}
+
+@media (max-width: 1279px) {
+  .rv-card__era {
+    font-size: 7.5px;
+  }
+
+  .rv-card__name {
+    font-size: 9.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-card,
+  .rv-head__chev,
+  .rv-card__energy-fill {
+    transition: none;
+  }
+}

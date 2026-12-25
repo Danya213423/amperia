@@ -439,6 +439,23 @@
   color: var(--text-dim);
 }
 
+.gt-kw--warn {
+  background: rgba(255, 107, 94, 0.13);
+  border-color: rgba(255, 107, 94, 0.45);
+}
+
+.gt-kw--warn .gt-kw__val {
+  color: #ffb3aa;
+}
+
+.gt-kw--warn .gt-kw__cap {
+  color: #ff9f96;
+}
+
+.gt-kw--warn .gt-kw__ic--net {
+  color: var(--red);
+}
+
 /* ── Кнопки-иконки ─────────────────────────────────────────────────────── */
 
 .gt-actions {

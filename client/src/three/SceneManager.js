@@ -1862,11 +1862,18 @@ export class SceneManager {
     const target = Math.max(level + 1, Math.round(numberOr(w.targetLevel, level + 1)));
     const cap = getWireCapacity(level);
     const flows = this.delivering.has(w.a) && this.delivering.has(w.b);
+    const load = this.player && this.player.power && this.player.power.wireLoads
+      ? this.player.power.wireLoads[w.id]
+      : null;
+    const needsUpgrade = Boolean(load && load.needsUpgrade);
 
     let subtitle = `Уровень ${roman(level)} · ${fmtKw(cap)}`;
     if (upgrading) subtitle += ` → ${roman(target)}`;
     let detail;
-    if (upgrading) {
+    if (needsUpgrade) {
+      const flow = Math.round(numberOr(load.flow, 0));
+      detail = `Нужно улучшение: ${flow} / ${Math.round(cap)} кВт`;
+    } else if (upgrading) {
       detail = `Улучшение до ${roman(target)} · ${Math.round(progressOf(w.timer, w.timerTotal) * 100)}%`;
     } else if (flows) {
       detail = 'Передаёт энергию';
@@ -1874,10 +1881,10 @@ export class SceneManager {
       detail = 'Без потока';
     }
     return {
-      title: 'Кабель',
+      title: needsUpgrade ? 'Кабель перегружен' : 'Кабель',
       subtitle,
       detail,
-      tone: upgrading ? 'amber' : flows ? 'green' : 'muted',
+      tone: needsUpgrade ? 'red' : upgrading ? 'amber' : flows ? 'green' : 'muted',
     };
   }
 

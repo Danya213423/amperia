@@ -77,6 +77,7 @@ describe('computePower — пустая сеть и базовый расчёт'
       peakMultiplier: 1,
       revenuePerSec: 0,
       deliveredByCity: {},
+      wireLoads: {},
       components: [],
       warnings: [],
     });
@@ -883,5 +884,118 @@ describe('computePower — компоненты и устойчивость', ()
     expect(cityOnly.deliveredByCity).toEqual({ novgorod: 0 });
     expect(cityOnly.components).toHaveLength(1);
     expect(cityOnly.components[0].exitIds).toEqual(['exit:novgorod']);
+  });
+});
+
+describe('computePower — нагрузка на кабели и флаг «нужно улучшение»', () => {
+  it('заполненный, но не создающий дефицит кабель не помечается', () => {
+    const player = miniWithBatteries(2, { wireLevel: 1 });
+    const res = computePower(player);
+    expect(res.deliveredKw).toBe(40);
+    expect(res.wireLoads.wExit).toMatchObject({
+      id: 'wExit',
+      a: 'b1',
+      b: 'exit:novgorod',
+      capacity: getWireCapacity(1),
+      flow: 40,
+      saturated: false,
+      needsUpgrade: false,
+    });
+    expect(res.wireLoads.wB1.needsUpgrade).toBe(false);
+    expect(res.wireLoads.wB2.needsUpgrade).toBe(false);
+    expect(res.components[0].bottleneckWireIds).toEqual([]);
+  });
+
+  it('перегруженная магистраль при нехватке кабеля становится красной (needsUpgrade)', () => {
+    const player = miniWithBatteries(2, { wireLevel: 1 });
+    player.buildings.b1 = building('mini', 5); // 50 кВт × 4 = 200 кВт
+    const res = computePower(player);
+    expect(res.potentialKw).toBe(200);
+    expect(res.deliveredKw).toBe(150);
+    expect(res.wireLoads.wExit).toMatchObject({
+      flow: 150,
+      capacity: 150,
+      utilization: 1,
+      saturated: true,
+      needsUpgrade: true,
+    });
+    // Кабели к аккумуляторам не несут поток и не должны краснеть.
+    expect(res.wireLoads.wB1.needsUpgrade).toBe(false);
+    expect(res.wireLoads.wB2.needsUpgrade).toBe(false);
+    expect(res.components[0].bottleneckWireIds).toEqual(['wExit']);
+  });
+
+  it('после улучшения кабеля флаг снимается', () => {
+    const player = miniWithBatteries(2, { wireLevel: 1 });
+    player.buildings.b1 = building('mini', 5);
+    player.wires.wExit.level = 2; // 400 кВт
+    const res = computePower(player);
+    expect(res.deliveredKw).toBe(200);
+    expect(res.wireLoads.wExit).toMatchObject({ flow: 200, capacity: 400, saturated: false, needsUpgrade: false });
+    expect(res.components[0].bottleneckWireIds).toEqual([]);
+  });
+
+  it('если города уже заполнены, кабель не просит улучшение', () => {
+    const player = miniWithBatteries(2, { wireLevel: 1 });
+    player.buildings.b1 = building('steam', 3); // 120 кВт × 4 = 480 кВт
+    // Новгород I: 250 кВт; кабель I: 150 кВт — он узкое место.
+    let res = computePower(player);
+    expect(res.deliveredKw).toBe(150);
+    expect(res.exitCapacityKw).toBe(250);
+    expect(res.wireLoads.wExit.needsUpgrade).toBe(true);
+
+    // Улучшили кабель до 400 кВт: продано 250 кВт (лимит города), потенциал 480.
+    player.wires.wExit.level = 2;
+    res = computePower(player);
+    expect(res.deliveredKw).toBe(250);
+    expect(res.wireLoads.wExit).toMatchObject({ flow: 250, saturated: false, needsUpgrade: false });
+    expect(res.components[0].bottleneckWireIds).toEqual([]);
+  });
+
+  it('несколько параллельных узких кабелей помечаются оба; после улучшения одного остаётся второй', () => {
+    const player = {
+      buildings: {
+        b1: building('steam', 5), // 250 кВт × 4 = 1000 кВт с аккумуляторами
+        b2: building('battery', 1),
+        b3: building('battery', 1),
+      },
+      wires: {
+        w1: wire('b1', 'exit:novgorod', 1), // 150
+        w2: wire('b1', 'exit:novgorod', 1), // 150
+        wb1: wire('b1', 'b2', 1),
+        wb2: wire('b1', 'b3', 1),
+      },
+      cities: { novgorod: city(1) }, // 250
+    };
+    let res = computePower(player);
+    expect(res.potentialKw).toBeGreaterThan(250);
+    expect(res.deliveredKw).toBe(250); // город заполнен, кабели по 150 не узкое место
+    expect(res.wireLoads.w1.needsUpgrade).toBe(false);
+    expect(res.wireLoads.w2.needsUpgrade).toBe(false);
+
+    // Город V (10 000 кВт) — теперь узкое место именно кабели.
+    player.cities.novgorod = city(5);
+    res = computePower(player);
+    expect(res.deliveredKw).toBe(300);
+    expect(res.wireLoads.w1).toMatchObject({ flow: 150, needsUpgrade: true });
+    expect(res.wireLoads.w2).toMatchObject({ flow: 150, needsUpgrade: true });
+    expect(res.components[0].bottleneckWireIds).toEqual(['w1', 'w2']);
+
+    // Улучшили один кабель до 400: поток 400 + 150 = 550 (потенциал 1000), второй всё ещё узкое место.
+    player.wires.w1.level = 2;
+    res = computePower(player);
+    expect(res.deliveredKw).toBe(550);
+    expect(res.wireLoads.w1).toMatchObject({ flow: 400, capacity: 400, needsUpgrade: true }); // тоже загружен под завязку
+    expect(res.wireLoads.w2.needsUpgrade).toBe(true);
+  });
+
+  it('без генераторов/выходов wireLoads содержит нули для валидных кабелей', () => {
+    const player = {
+      buildings: { b1: building('mini', 0), b2: building('battery', 1) },
+      wires: { w1: wire('b1', 'b2', 1) },
+      cities: {},
+    };
+    const res = computePower(player);
+    expect(res.wireLoads.w1).toMatchObject({ flow: 0, capacity: 150, utilization: 0, saturated: false, needsUpgrade: false });
   });
 });

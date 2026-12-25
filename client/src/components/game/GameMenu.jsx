@@ -36,7 +36,15 @@ const SHORTCUTS = [
 
 const SEG_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 
-export function GameMenu({ open = false, onClose, onLeave, mode = null, elapsed = 0 }) {
+export function GameMenu({
+  open = false,
+  onClose,
+  onLeave,
+  mode = null,
+  elapsed = 0,
+  dismissedHintCount = 0,
+  onResetToolHints,
+}) {
   const settings = useGameStore((s) => s.settings);
   const updateSettings = useGameStore((s) => s.updateSettings);
   const setModal = useGameStore((s) => s.setModal);
@@ -220,6 +228,30 @@ export function GameMenu({ open = false, onClose, onLeave, mode = null, elapsed 
                 onClick={() => update({ showHints: !showHints })}
               />
             </div>
+
+            {typeof onResetToolHints === 'function' ? (
+              <div className="gf-menu__row">
+                <div className="gf-menu__row-main">
+                  <span className="gf-menu__row-label" id="gf-menu-tool-hints-label">
+                    Подсказки инструментов
+                  </span>
+                  <span className="gf-menu__row-hint">
+                    {dismissedHintCount > 0
+                      ? `Скрыто: ${dismissedHintCount}. Закрытые подсказки не показываются снова.`
+                      : 'Закрытые крестиком подсказки не показываются снова.'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={onResetToolHints}
+                  disabled={!(dismissedHintCount > 0)}
+                  title="Снова показывать подсказки выбранных инструментов"
+                >
+                  Показать снова
+                </button>
+              </div>
+            ) : null}
           </div>
         </section>
 

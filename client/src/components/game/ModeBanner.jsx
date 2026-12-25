@@ -6,13 +6,15 @@ import '../../styles/game-build.css';
  * Плавающая подсказка активного режима (стройка / кабель / снос).
  *
  * Пропсы (контракт GamePage):
- *   tool         — null | ключ здания | 'wire' | 'demolish'
- *   wireSourceId — первый выбранный узел в режиме кабеля (или null)
- *   onCancel     — () => void, вызывается по кнопке «Отмена (Esc)»
+ *   tool           — null | ключ здания | 'wire' | 'demolish'
+ *   wireSourceId   — первый выбранный узел в режиме кабеля (или null)
+ *   onCancel       — () => void, вызывается по кнопке «Отмена (Esc)»
+ *   dismissedTools — массив (или Set) ключей инструментов, чьи подсказки пользователь скрыл
+ *   onDismiss      — (toolKey) => void, «больше не показывать подсказку этого инструмента»
  *
- * Контейнер сам имеет pointer-events: none; кликабельна только кнопка отмены.
+ * Контейнер сам имеет pointer-events: none; кликабельны только кнопки.
  * Позиционирует плашку GamePage (например, absolute сверху по центру под RaceBar).
- * Если инструмент не выбран — возвращает null.
+ * Если инструмент не выбран или его подсказка скрыта — возвращает null.
  */
 
 function getBannerModel(tool, wireSourceId) {
@@ -58,9 +60,17 @@ function getBannerModel(tool, wireSourceId) {
   return null;
 }
 
-export function ModeBanner({ tool, wireSourceId, onCancel }) {
+function isHidden(tool, dismissedTools) {
+  if (!tool || !dismissedTools) return false;
+  if (typeof dismissedTools.has === 'function' && !Array.isArray(dismissedTools)) return dismissedTools.has(tool);
+  return Array.isArray(dismissedTools) && dismissedTools.includes(tool);
+}
+
+export function ModeBanner({ tool, wireSourceId, onCancel, dismissedTools, onDismiss }) {
   const model = getBannerModel(tool, wireSourceId);
   if (!model) return null;
+  // Пользователь уже закрывал подсказку этого инструмента — больше не показываем.
+  if (isHidden(tool, dismissedTools)) return null;
 
   return (
     <div
@@ -78,17 +88,29 @@ export function ModeBanner({ tool, wireSourceId, onCancel }) {
         {model.badge && <span className="gb-banner__badge">{model.badge}</span>}
       </div>
 
-      <button
-        type="button"
-        className="gb-banner__cancel"
-        onClick={onCancel}
-        aria-label="Отмена (Esc)"
-        title="Отмена (Esc)"
-      >
-        <Icon name="close" size={13} strokeWidth={2.2} />
-        <span className="gb-banner__btn-text">Отмена</span>
-        <kbd className="kbd gb-banner__kbd">Esc</kbd>
-      </button>
+      <div className="gb-banner__actions">
+        {typeof onDismiss === 'function' ? (
+          <button
+            type="button"
+            className="gb-banner__dismiss"
+            onClick={() => onDismiss(tool)}
+            aria-label="Закрыть подсказку и больше не показывать её для этого инструмента"
+            title="Закрыть подсказку — больше не показывать для этого инструмента"
+          >
+            <Icon name="close" size={13} strokeWidth={2.2} />
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="gb-banner__cancel"
+          onClick={onCancel}
+          aria-label="Отменить инструмент (Esc)"
+          title="Отменить инструмент (Esc)"
+        >
+          <span className="gb-banner__btn-text">Отмена</span>
+          <kbd className="kbd gb-banner__kbd">Esc</kbd>
+        </button>
+      </div>
     </div>
   );
 }

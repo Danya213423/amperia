@@ -2,7 +2,7 @@
  * АМПЕРИЯ — снапшоты состояния для клиента и сервера.
  * Чистые функции: не мутируют state/player, возвращают JSON-сериализуемые объекты.
  */
-import { getPeakInfo, GENERATOR_TYPES } from './config.js';
+import { CITIES, getPeakInfo, GENERATOR_TYPES } from './config.js';
 
 const DEFAULT_COLOR = '#FFC43D';
 const DEFAULT_GOAL = 1_000_000;
@@ -157,6 +157,81 @@ export function buildResults(state) {
   });
 }
 
+/**
+ * Компактная карта владений игрока для мини-карт соперников:
+ * здания, кабели и купленные выходы. Без служебных полей и `_ai`.
+ */
+export function buildEmpireMap(player) {
+  const p = isObject(player) ? player : {};
+  const buildings = isObject(p.buildings) ? p.buildings : {};
+  const wires = isObject(p.wires) ? p.wires : {};
+  const cities = isObject(p.cities) ? p.cities : {};
+
+  const mapBuildings = [];
+  for (const b of Object.values(buildings)) {
+    if (!isObject(b) || typeof b.type !== 'string') continue;
+    const x = Number(b.x);
+    const y = Number(b.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    const level = Number(b.level);
+    mapBuildings.push({
+      type: b.type,
+      x: Math.trunc(x),
+      y: Math.trunc(y),
+      level: Number.isFinite(level) ? Math.max(0, Math.trunc(level)) : 0,
+      status: typeof b.status === 'string' ? b.status : 'ready',
+    });
+  }
+
+  const mapWires = [];
+  const cityTiles = new Map(CITIES.map((c) => [c.id, { x: c.x, y: c.y }]));
+  const tileOf = (nodeId) => {
+    if (typeof nodeId !== 'string') return null;
+    if (nodeId.startsWith('exit:')) return cityTiles.get(nodeId.slice(5)) || null;
+    const b = buildings[nodeId];
+    if (!isObject(b)) return null;
+    const x = Number(b.x);
+    const y = Number(b.y);
+    return Number.isFinite(x) && Number.isFinite(y) ? { x: Math.trunc(x), y: Math.trunc(y) } : null;
+  };
+  for (const w of Object.values(wires)) {
+    if (!isObject(w) || typeof w.a !== 'string' || typeof w.b !== 'string') continue;
+    const ta = tileOf(w.a);
+    const tb = tileOf(w.b);
+    if (!ta || !tb) continue;
+    const level = Number(w.level);
+    mapWires.push({
+      x1: ta.x,
+      y1: ta.y,
+      x2: tb.x,
+      y2: tb.y,
+      level: Number.isFinite(level) ? Math.max(1, Math.trunc(level)) : 1,
+      ...(typeof w.status === 'string' ? { status: w.status } : {}),
+    });
+  }
+
+  const exits = [];
+  for (const [cityId, cs] of Object.entries(cities)) {
+    if (isObject(cs) && cs.unlocked) {
+      const level = Number(cs.level);
+      exits.push({ id: cityId, level: Number.isFinite(level) ? Math.max(1, Math.trunc(level)) : 1 });
+    }
+  }
+
+  return { buildings: mapBuildings, wires: mapWires, exits };
+}
+
+/** Карты владений всех активных игроков: { [playerId]: { buildings, wires, exits } }. */
+export function buildEmpireMaps(state) {
+  const players = isObject(state) && isObject(state.players) ? state.players : {};
+  const out = {};
+  for (const [id, player] of Object.entries(players)) {
+    if (!isObject(player) || player.abandoned) continue;
+    out[id] = buildEmpireMap(player);
+  }
+  return out;
+}
+
 /** Полный снапшот для клиента. */
 export function buildSnapshot(state, selfId, opts = {}) {
   const s = isObject(state) ? state : {};
@@ -181,6 +256,7 @@ export function buildSnapshot(state, selfId, opts = {}) {
     peak: getPeakInfo(elapsed),
     self,
     standings: buildStandings(s),
+    empires: buildEmpireMaps(s),
     feed,
     results: status === 'finished' ? buildResults(s) : null,
     serverTime: opts?.serverTime ?? Date.now(),

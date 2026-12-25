@@ -83,6 +83,7 @@ export function TopBar({ snapshot, self, settings, onToggleSound, onOpenMenu, on
   // ── Мощность ─────────────────────────────────────────────────────────────
   const deliveredKw = Number(me.deliveredKw) || 0;
   const potentialKw = Number(me.potentialKw) || 0;
+  const unsoldKw = Math.max(0, potentialKw - deliveredKw);
 
   // ── Звук ─────────────────────────────────────────────────────────────────
   const soundOn = settings?.sound !== false;
@@ -181,16 +182,26 @@ export function TopBar({ snapshot, self, settings, onToggleSound, onOpenMenu, on
             </div>
           </div>
 
-          <div className="gt-money__kw">
-            <span className="gt-kw" title={`Доставлено в сеть: ${formatKw(deliveredKw)}`}>
-              <Icon name="bolt" size={11} strokeWidth={2.2} className="gt-kw__ic gt-kw__ic--net" />
-              <span className="gt-kw__val num">{formatKw(deliveredKw)}</span>
-              <span className="gt-kw__cap">в сеть</span>
-            </span>
-            <span className="gt-kw" title={`Потенциал сети: ${formatKw(potentialKw)}`}>
+          <div className="gt-money__kw" aria-label="Энергобаланс: выработка и продажи">
+            <span
+              className="gt-kw gt-kw--gen"
+              title={`Выработано энергии: ${formatKw(potentialKw)} (с учётом аккумуляторов)`}
+            >
               <Icon name="target" size={11} strokeWidth={2.1} className="gt-kw__ic gt-kw__ic--pot" />
               <span className="gt-kw__val num">{formatKw(potentialKw)}</span>
-              <span className="gt-kw__cap">потенциал</span>
+              <span className="gt-kw__cap">выработано</span>
+            </span>
+            <span
+              className={`gt-kw gt-kw--sold${unsoldKw > 0.5 ? ' gt-kw--warn' : ''}`}
+              title={
+                unsoldKw > 0.5
+                  ? `Продано: ${formatKw(deliveredKw)} из ${formatKw(potentialKw)}. Не продано ${formatKw(unsoldKw)} кВт — проверьте красные кабели и лимиты городов.`
+                  : `Продано энергии: ${formatKw(deliveredKw)}`
+              }
+            >
+              <Icon name="bolt" size={11} strokeWidth={2.2} className="gt-kw__ic gt-kw__ic--net" />
+              <span className="gt-kw__val num">{formatKw(deliveredKw)}</span>
+              <span className="gt-kw__cap">продано</span>
             </span>
           </div>
         </div>

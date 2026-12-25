@@ -4,8 +4,10 @@
  * Что проверяется:
  *  1. Лендинг: заголовок, CTA, скролл, модалки правил и настроек, отсутствие переполнения.
  *  2. Оффлайн-матч: постройка мини-станции, кабель к Новгороду, два аккумулятора (×4),
- *     доход 40 кВт / $4,8/с, выбор объекта, улучшение по U до II уровня (64 кВт), камера (зум, панорама, Home),
- *     меню матча, отсутствие ошибок в консоли.
+ *     доход 40 кВт / $4,8/с, энергобаланс «выработано / продано / не продано», поля соперников
+ *     (мини-карты), выбор объекта, улучшение по U до II уровня (64 кВт), камера (зум, панорама, Home),
+ *     4 мини-станции + 8 АКБ → перегруженная красная магистраль и флаг needsUpgrade, скрытие подсказки
+ *     инструмента крестиком и её сброс в меню матча, отсутствие ошибок в консоли.
  *  3. Онлайн-лобби: создание комнаты с двумя ботами, чат, готовность, старт, постройка и кабель на сервере,
  *     выход из матча через меню.
  *  4. Финиш матча на сервере с короткой целью: оверлей победы, реванш, возврат в лобби, запись в лидерборд.
@@ -303,6 +305,29 @@ async function scenarioOffline(browser, baseUrl) {
   s = await poll(() => getSelf(page), (v) => v.delivered === 40 && v.buildings.every((b) => b.status === 'ready'), { timeout: 12000, label: 'сеть 40 кВт' });
   check('два аккумулятора дают ×4: 40 кВт в сеть', s.delivered === 40 && s.potential === 40, JSON.stringify({ d: s.delivered, p: s.potential }));
   check('доход $4,8/с (40 кВт × $0,12)', Math.abs(s.income - 4.8) < 0.06, `income=${s.income}`);
+
+  // Энергобаланс: явно видно, сколько выработано и сколько продано.
+  const energyTop = (await page.locator('.gt-money__kw').innerText()).replace(/\s+/g, ' ');
+  check('в HUD видно «выработано» и «продано» (40 кВт / 40 кВт)', /40\s*кВт\s*выработано/i.test(energyTop) && /40\s*кВт\s*продано/i.test(energyTop), energyTop);
+  const netSummary = (await page.locator('.gp-net').innerText()).replace(/\s+/g, ' ');
+  check('сводка сети показывает «Выработано», «Продано», «Не продано»', /Выработано/i.test(netSummary) && /Продано/i.test(netSummary) && /Не продано/i.test(netSummary), netSummary.slice(0, 180));
+
+  // Поля соперников: мини-карты троих ботов с их постройками и кабелями.
+  const rivalCount = await page.locator('.rv-card').count();
+  const rivalMaps = await page.locator('.rv-card .rv-map').count();
+  const rivalInfo = await poll(
+    () => page.evaluate(() => Array.from(document.querySelectorAll('.rv-card')).map((c) => ({
+      name: c.querySelector('.rv-card__name')?.textContent || '',
+      buildings: c.querySelectorAll('.rv-map__buildings rect').length,
+      wires: c.querySelectorAll('.rv-map__wires path').length,
+      cities: c.querySelectorAll('.rv-map__cities rect').length,
+    }))),
+    (list) => list.length === 3 && list.some((r) => r.buildings > 0),
+    { timeout: 6000, label: 'мини-карты соперников заполняются' },
+  );
+  check('панель «Поля соперников» показывает 3 мини-карты', rivalCount === 3 && rivalMaps === 3, JSON.stringify({ rivalCount, rivalMaps }));
+  check('на мини-картах соперников видны их здания, кабели и города', rivalInfo.every((r) => r.buildings > 0 && r.cities === 4) && rivalInfo.some((r) => r.wires > 0), JSON.stringify(rivalInfo));
+
   const tutorialText = await page.locator('.tutorial-card').innerText().catch(() => '');
   check('карточка цели обновилась на исследование/развитие', /Мини-станц|Паров|эпох/i.test(tutorialText), tutorialText.replace(/\s+/g, ' ').slice(0, 120));
   await page.screenshot({ path: path.join(SHOTS, 'game.png') });
@@ -344,16 +369,156 @@ async function scenarioOffline(browser, baseUrl) {
   await poll(() => page.evaluate(() => window.__amperia.scene.cam.target.toArray()), (t) => Math.abs(t[0]) < 0.15 && Math.abs(t[2]) < 0.15, { timeout: 4000, label: 'Home сбрасывает камеру' });
   check('Home возвращает камеру к центру', true);
 
-  // 8) Esc: снять выделение, затем открыть/закрыть меню матча.
-  await page.keyboard.press('Escape');
-  await poll(() => page.locator('.gp-panel').innerText(), (t) => /Технологии/.test(t) && /СВОДКА СЕТИ/.test(t), { timeout: 4000, label: 'выделение снято' });
-  await page.keyboard.press('Escape');
+  // 8) Перегруженная магистраль: 3 дополнительные мини-станции + 6 АКБ.
+  //    Итог: 184 кВт выработано, 150 кВт продано, 34 кВт не продаётся — кабель в Новгород красный.
+  const press = async (code) => {
+    await page.keyboard.press(code);
+    await sleep(170);
+  };
+  const buildAt = async (code, x, y, h = 0.25) => {
+    await press(code);
+    await clickTile(page, x, y, h);
+    await sleep(180);
+  };
+  const wirePair = async (x1, y1, x2, y2) => {
+    await press('KeyC');
+    await clickTile(page, x1, y1, 0.35);
+    await sleep(160);
+    await clickTile(page, x2, y2, 0.35);
+    await sleep(230);
+  };
+
+  // mini2 (20,11) + 2 АКБ
+  await buildAt('Digit1', 20, 11, 0.45);
+  await wirePair(20, 11, 19, 11);
+  await buildAt('Digit2', 21, 11, 0.2);
+  await wirePair(21, 11, 20, 11);
+  await buildAt('Digit2', 20, 12, 0.2);
+  await wirePair(20, 12, 20, 11);
+  // mini3 (21,13) + 2 АКБ
+  await buildAt('Digit1', 21, 13, 0.45);
+  await wirePair(21, 13, 20, 11);
+  await buildAt('Digit2', 22, 13, 0.2);
+  await wirePair(22, 13, 21, 13);
+  await buildAt('Digit2', 21, 14, 0.2);
+  await wirePair(21, 14, 21, 13);
+  // mini4 (19,14) + 2 АКБ
+  await buildAt('Digit1', 19, 14, 0.45);
+  await wirePair(19, 14, 21, 13);
+  await buildAt('Digit2', 18, 14, 0.2);
+  await wirePair(18, 14, 19, 14);
+  await buildAt('Digit2', 19, 15, 0.2);
+  await wirePair(19, 15, 19, 14);
+
+  s = await poll(
+    () => getSelf(page),
+    (v) => v.buildings.length === 12 && v.buildings.every((b) => b.status === 'ready') && v.potential === 184 && v.delivered === 150,
+    { timeout: 18000, label: 'перегруз магистрали: 184 кВт выработано, 150 продано' },
+  );
+  check('4 мини-станции (одна II ур.) + 8 АКБ: 184 кВт выработано, 150 кВт продано', s.potential === 184 && s.delivered === 150, JSON.stringify({ p: s.potential, d: s.delivered }));
+  check('34 кВт не продаётся из-за узкой магистрали', s.potential - s.delivered === 34);
+
+  const overload = await poll(
+    () => page.evaluate(() => {
+      const p = window.__amperia.store.getState().game.self;
+      const wl = p.power?.wireLoads || {};
+      const trunk = Object.values(wl).find((l) => l && (l.a === 'exit:novgorod' || l.b === 'exit:novgorod'));
+      const entries = window.__amperia.scene?.wires?._wires
+        ? Array.from(window.__amperia.scene.wires._wires.values()).map((e) => ({
+            id: e.id,
+            needsUpgrade: Boolean(e.needsUpgrade),
+            color: e.cableMat?.color?.getHexString?.() || '',
+            r: e.cableMat?.color?.r ?? 0,
+            g: e.cableMat?.color?.g ?? 0,
+            b: e.cableMat?.color?.b ?? 0,
+          }))
+        : [];
+      return { trunk: trunk || null, entries };
+    }),
+    (v) => v.trunk && v.trunk.needsUpgrade && v.entries.some((e) => e.needsUpgrade),
+    { timeout: 5000, label: 'флаг needsUpgrade у магистрали' },
+  );
+  const isRed = (e) => e.needsUpgrade && e.r > 0.5 && e.g < 0.2;
+  const normalWires = overload.entries.filter((e) => !e.needsUpgrade && e.color && e.color !== '4a4038');
+  check(
+    'магистраль к Новгороду помечена «нужно улучшение» (150 / 150 кВт)',
+    overload.trunk && overload.trunk.needsUpgrade && overload.trunk.saturated && Math.round(overload.trunk.flow) === 150,
+    JSON.stringify(overload.trunk),
+  );
+  check(
+    'перегруженный кабель в 3D-сцене красный, остальные кабели — нет',
+    overload.entries.some(isRed) && normalWires.length > 0 && normalWires.every((e) => !isRed(e)),
+    JSON.stringify(overload.entries.filter((e) => e.needsUpgrade).concat(normalWires.slice(0, 2))),
+  );
+  await sleep(350);
+  const energyWarn = (await page.locator('.gt-money__kw').innerText()).replace(/\s+/g, ' ');
+  const warnChips = await page.locator('.gt-money__kw .gt-kw--warn').count();
+  check('HUD выделяет неполные продажи: 184 кВт выработано / 150 кВт продано', /184\s*кВт\s*выработано/i.test(energyWarn) && /150\s*кВт\s+продано/i.test(energyWarn) && warnChips === 1, `${energyWarn} | warn=${warnChips}`);
+  const netWarn = (await page.locator('.gp-net').innerText()).replace(/\s+/g, ' ');
+  check('сводка сети объясняет перегруз: «Не продано 34 кВт» и красный кабель', /Не продано/i.test(netWarn) && /34\s*кВт/.test(netWarn) && /кабель\s+перегружен/i.test(netWarn), netWarn.slice(0, 250));
+
+  // Снимаем инструмент «Кабель» и делаем кадр с красной магистралью.
+  await press('Escape');
+  await sleep(200);
+  const focusPoint = await projectTile(page, 22, 10, 0.2);
+  await page.mouse.move(focusPoint.x, focusPoint.y);
+  for (let i = 0; i < 4; i += 1) {
+    await page.mouse.wheel(0, -220);
+    await sleep(90);
+  }
+  await page.mouse.move(720, 60);
+  await sleep(1200);
+  await page.screenshot({ path: path.join(SHOTS, 'game-overload.png') });
+  await press('Home');
+  await poll(() => page.evaluate(() => window.__amperia.scene.cam.target.toArray()), (t) => Math.abs(t[0]) < 0.15 && Math.abs(t[2]) < 0.15, { timeout: 4000, label: 'Home перед меню' });
+  await sleep(500);
+
+  // 9) Меню матча (ничего не выбрано).
+  await press('Escape');
   const menu = page.getByRole('dialog', { name: /Меню матча/i }).last();
   await menu.waitFor({ state: 'visible', timeout: 5000 });
   check('Esc без инструмента открывает меню матча', (await menu.innerText()).includes('Настройки, управление и выход из матча'));
+  const resetInMenu = menu.getByRole('button', { name: /Показать снова/ });
+  check('в меню есть сброс скрытых подсказок (пока неактивен)', (await resetInMenu.count()) === 1 && (await resetInMenu.isDisabled()));
   await page.screenshot({ path: path.join(SHOTS, 'game-menu.png') });
   await page.keyboard.press('Escape');
   await poll(() => page.locator('[role="dialog"]').count(), (n) => n === 0, { timeout: 4000, label: 'меню закрыто' });
+
+  // 10) Подсказки инструментов: закрыл крестиком → больше не показывается; сброс в меню возвращает.
+  await press('Digit3');
+  await sleep(250);
+  const hintBefore = (await page.locator('.gb-banner').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  check('подсказка инструмента появляется при выборе', /Стройка:\s*Трансформатор/i.test(hintBefore), hintBefore.slice(0, 100));
+  await page.locator('.gb-banner__dismiss').click();
+  await sleep(320);
+  check('крестик скрывает подсказку инструмента (инструмент остаётся активным)', (await page.locator('.gb-banner').count()) === 0);
+  const hintSaved = await page.evaluate(() => {
+    try {
+      return JSON.parse(localStorage.getItem('amperia_tool_hints_v1') || '[]');
+    } catch {
+      return null;
+    }
+  });
+  check('скрытая подсказка сохраняется в localStorage', Array.isArray(hintSaved) && hintSaved.includes('transformer'), JSON.stringify(hintSaved));
+  await press('Escape'); // снять инструмент
+  await press('Digit3');
+  await sleep(280);
+  check('повторный выбор инструмента не показывает скрытую подсказку', (await page.locator('.gb-banner').count()) === 0);
+  await press('Escape'); // снять инструмент
+  await press('Escape'); // открыть меню
+  await menu.waitFor({ state: 'visible', timeout: 5000 });
+  const resetNow = menu.getByRole('button', { name: /Показать снова/ });
+  check('после скрытия подсказки кнопка сброса активна', (await resetNow.count()) === 1 && !(await resetNow.isDisabled()));
+  await resetNow.click();
+  await sleep(250);
+  await menu.getByRole('button', { name: /Продолжить игру/ }).click();
+  await poll(() => page.locator('[role="dialog"]').count(), (n) => n === 0, { timeout: 4000, label: 'меню закрыто после сброса' });
+  await press('Digit3');
+  await sleep(280);
+  const hintAfter = (await page.locator('.gb-banner').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  check('после сброса подсказка снова показывается', /Стройка:\s*Трансформатор/i.test(hintAfter), hintAfter.slice(0, 100));
+  await press('Escape'); // снять инструмент
+  await sleep(200);
 
   assertNoErrors(errors, 'Оффлайн-матч');
   await ctx.close();
@@ -404,6 +569,18 @@ async function scenarioOnline(browser, baseUrl) {
   check('онлайн-матч стартовал (режим online)', s && s.mode === 'online', JSON.stringify(s && { mode: s.mode }));
   check('в гонке 3 участника (я + 2 бота)', s.standings.length === 3 && s.standings.filter((p) => p.isBot).length === 2, JSON.stringify(s.standings));
   check('цель матча по умолчанию — $1 000 000', s.goal === 1_000_000, `goal=${s.goal}`);
+  const onlineEnergy = (await page.locator('.gt-money__kw').innerText()).replace(/\s+/g, ' ');
+  check('онлайн: энергобаланс показывает выработку и продажи', /выработано/i.test(onlineEnergy) && /продано/i.test(onlineEnergy), onlineEnergy);
+  const onlineRivals = await poll(
+    () => page.evaluate(() => Array.from(document.querySelectorAll('.rv-card')).map((c) => ({
+      name: c.querySelector('.rv-card__name')?.textContent || '',
+      buildings: c.querySelectorAll('.rv-map__buildings rect').length,
+      wires: c.querySelectorAll('.rv-map__wires path').length,
+    }))),
+    (list) => list.length === 2 && list.some((r) => r.buildings > 0),
+    { timeout: 7000, label: 'онлайн: мини-карты ботов' },
+  );
+  check('онлайн: поля обоих ботов видны на мини-картах', onlineRivals.length === 2 && onlineRivals.every((r) => r.buildings > 0), JSON.stringify(onlineRivals));
 
   // Онлайн-стройка: действие уходит на сервер и возвращается снапшотом.
   await page.keyboard.press('Digit1');

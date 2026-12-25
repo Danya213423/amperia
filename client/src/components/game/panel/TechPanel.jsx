@@ -11,6 +11,7 @@ import {
   formatMultiplier,
   formatPercent,
   formatRate,
+  plural,
 } from '../../../lib/format.js';
 import { Hint, Note, ProgressBar, clamp01, num } from './ui.jsx';
 
@@ -84,6 +85,9 @@ function NetworkSummary({ player }) {
   const delivered = Math.max(0, num(power.deliveredKw ?? player?.deliveredKw, 0));
   const potential = Math.max(0, num(power.potentialKw ?? player?.potentialKw, 0));
   const exitCap = Math.max(0, num(power.exitCapacityKw ?? player?.exitCapacityKw, 0));
+  const unsold = Math.max(0, potential - delivered);
+  const wireLoads = power.wireLoads && typeof power.wireLoads === 'object' ? power.wireLoads : {};
+  const bottleneckWires = Object.values(wireLoads).filter((w) => w && w.needsUpgrade).length;
 
   const efficiency = potential > 0 ? clamp01(delivered / potential) : null;
   const exitLoad = exitCap > 0 ? clamp01(delivered / exitCap) : 0;
@@ -102,11 +106,18 @@ function NetworkSummary({ player }) {
     netHint = { tone: 'warn', icon: 'alert', text: 'Нет купленных выходов в города — энергию некуда продавать.' };
   } else if (delivered <= 0.0001) {
     netHint = { tone: 'warn', icon: 'alert', text: 'Энергия не доходит до городов — проверьте кабели.' };
-  } else if (exitFull && potential - delivered > 0.5) {
+  } else if (exitFull && unsold > 0.5) {
     netHint = {
       tone: 'warn',
       icon: 'trendUp',
       text: 'Выходы загружены полностью — расширяйте города или подключайте новые.',
+    };
+  } else if (bottleneckWires > 0 && unsold > 0.5) {
+    const wireWord = plural(bottleneckWires, ['кабель перегружен', 'кабеля перегружены', 'кабелей перегружены']);
+    netHint = {
+      tone: 'warn',
+      icon: 'cable',
+      text: `Не продаётся ${formatKw(unsold)}: ${bottleneckWires} ${wireWord} (красные на карте) — улучшите.`,
     };
   }
 
@@ -123,28 +134,28 @@ function NetworkSummary({ player }) {
       </div>
 
       <div className="gp-net__grid">
-        <div className="gp-netstat">
+        <div className="gp-netstat" title="Сколько энергии вырабатывают станции с учётом аккумуляторов">
+          <span className="gp-netstat__label">
+            <Icon name="target" size={12} strokeWidth={2.1} />
+            Выработано
+          </span>
+          <span className="gp-netstat__value">{formatKw(potential)}</span>
+        </div>
+        <div className="gp-netstat" title="Сколько энергии реально продано городам">
           <span className="gp-netstat__label">
             <Icon name="bolt" size={12} strokeWidth={2.1} />
             Продано
           </span>
           <span className="gp-netstat__value gp-netstat__value--amber">{formatKw(delivered)}</span>
         </div>
-        <div className="gp-netstat">
+        <div className="gp-netstat" title="Выработано, но не продано из-за узких кабелей или лимита городов">
           <span className="gp-netstat__label">
-            <Icon name="bolt" size={12} strokeWidth={2.1} />
-            Потенциал
+            <Icon name="alert" size={12} strokeWidth={2.1} />
+            Не продано
           </span>
-          <span className="gp-netstat__value">{formatKw(potential)}</span>
+          <span className={`gp-netstat__value${unsold > 0.5 ? ' gp-text-red' : ''}`}>{formatKw(unsold)}</span>
         </div>
-        <div className="gp-netstat">
-          <span className="gp-netstat__label">
-            <Icon name="city" size={12} strokeWidth={2.1} />
-            Лимит городов
-          </span>
-          <span className="gp-netstat__value">{formatKw(exitCap)}</span>
-        </div>
-        <div className="gp-netstat">
+        <div className="gp-netstat" title="Доля выработанной энергии, которая дошла до городов">
           <span className="gp-netstat__label">
             <Icon name="chart" size={12} strokeWidth={2.1} />
             КПД сети
@@ -157,7 +168,7 @@ function NetworkSummary({ player }) {
 
       <div className="gp-net__meter">
         <div className="gp-net__meter-head">
-          <span>Использование выходов</span>
+          <span>Использование выходов · лимит {formatKw(exitCap)}</span>
           <strong>{formatPercent(exitLoad)}</strong>
         </div>
         <ProgressBar

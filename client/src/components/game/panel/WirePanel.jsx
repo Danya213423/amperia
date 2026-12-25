@@ -3,7 +3,7 @@
  */
 import { MAX_WIRE_LEVEL, getWireCapacity } from '@shared/config.js';
 import { formatKw, formatLevel, plural } from '../../../lib/format.js';
-import { DemolishControl, Stat, Stats, TimerBlock, UpgradeBlock, getEndpointName, num } from './ui.jsx';
+import { DemolishControl, Note, Stat, Stats, TimerBlock, UpgradeBlock, getEndpointName, num } from './ui.jsx';
 
 export default function WirePanel({ player, target, onUpgrade, onDemolish }) {
   const wire = target?.wire;
@@ -20,9 +20,20 @@ export default function WirePanel({ player, target, onUpgrade, onDemolish }) {
   const length = Math.max(0, num(wire.length, 0));
   const nameA = getEndpointName(player, wire.a);
   const nameB = getEndpointName(player, wire.b);
+  const load = player?.power?.wireLoads?.[wire.id] || null;
+  const overloaded = Boolean(load && load.needsUpgrade);
 
   return (
     <>
+      {overloaded ? (
+        <Note tone="danger" icon="alert" title="Кабель перегружен — нужно улучшение">
+          {`Сейчас проходит ${formatKw(Math.round(load.flow))} из ${formatKw(currentCapacity)}. `}
+          {level < MAX_WIRE_LEVEL
+            ? 'Часть энергии не доходит до городов. Улучшите кабель, чтобы продавать больше.'
+            : 'Кабель уже максимального уровня — добавьте параллельную линию или расширьте город.'}
+        </Note>
+      ) : null}
+
       {upgrading ? (
         <TimerBlock
           label={`Идёт улучшение до ${formatLevel(targetLevel)}`}

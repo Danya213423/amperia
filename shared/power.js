@@ -56,6 +56,7 @@ class Dinic {
     const backward = { to: from, rev: this.graph[from].length, cap: reverseCapacity };
     this.graph[from].push(forward);
     this.graph[to].push(backward);
+    return forward;
   }
 
   /** Донаращивает поток из s в t и возвращает величину прироста. */
@@ -152,7 +153,9 @@ export function computePower(player, elapsed = 0) {
   const adjacency = new Map();
   for (const id of sortedNodeIds) adjacency.set(id, []);
   const edges = [];
-  for (const wire of Object.values(wires)) {
+  /** @type {Record<string, {id:string,a:string,b:string,flow:number,capacity:number,utilization:number,saturated:boolean,needsUpgrade:boolean}>} */
+  const wireLoads = {};
+  for (const [wireId, wire] of Object.entries(wires)) {
     if (!isRecord(wire)) continue;
     const a = wire.a;
     const b = wire.b;
@@ -161,9 +164,19 @@ export function computePower(player, elapsed = 0) {
     const level = normalizeInt(wire.level, 1);
     const cap = getWireCapacity(level);
     if (!Number.isFinite(cap) || cap <= 0) continue;
-    edges.push({ a, b, cap });
+    edges.push({ id: wireId, a, b, cap });
     adjacency.get(a).push(b);
     adjacency.get(b).push(a);
+    wireLoads[wireId] = {
+      id: wireId,
+      a,
+      b,
+      flow: 0,
+      capacity: cap,
+      utilization: 0,
+      saturated: false,
+      needsUpgrade: false,
+    };
   }
 
   // Компоненты связности: обход в порядке отсортированных ключей узлов.
@@ -281,6 +294,8 @@ export function computePower(player, elapsed = 0) {
     // Инкрементальный max-flow: выходы добавляем от дорогого к дешёвому.
     let deliveredKw = 0;
     let baseRevenuePerSec = 0;
+    const componentWireEdges = [];
+    const bottleneckWireIds = [];
 
     if (exits.length > 0 && generators.length > 0) {
       const count = nodeIds.length;
@@ -299,7 +314,8 @@ export function computePower(player, elapsed = 0) {
         const v = indexOf.get(edge.b);
         if (u === undefined || v === undefined) continue;
         // Неориентированный кабель: поток до cap в любую сторону.
-        dinic.addEdge(u, v, edge.cap, edge.cap);
+        const forward = dinic.addEdge(u, v, edge.cap, edge.cap);
+        componentWireEdges.push({ id: edge.id, cap: edge.cap, forward });
       }
 
       const orderedExits = exits
@@ -317,6 +333,31 @@ export function computePower(player, elapsed = 0) {
         deliveredKw += delta;
         baseRevenuePerSec += delta * exit.tariff;
       }
+
+      // Нагрузка на кабели: |поток| = |cap - остаток прямого ребра|.
+      // Кабель «просит улучшения», если он загружен под завязку и в сети есть
+      // дополнительная энергия, которую можно продать (потенциал и города позволяют),
+      // но кабелей не хватает. Если города уже заполнены или потенциал продан — не флажим.
+      const sellableWithCurrentCities = Math.min(potentialKw, capacityKw);
+      const wireBottleneck = deliveredKw + 1e-6 < sellableWithCurrentCities;
+      for (const item of componentWireEdges) {
+        const flow = Math.max(0, Math.abs(item.cap - item.forward.cap));
+        const utilization = item.cap > 0 ? flow / item.cap : 0;
+        const saturated = item.cap > 0 && flow >= item.cap - 1e-6;
+        const needsUpgrade = Boolean(wireBottleneck && saturated);
+        wireLoads[item.id] = {
+          id: item.id,
+          a: wireLoads[item.id]?.a ?? '',
+          b: wireLoads[item.id]?.b ?? '',
+          flow,
+          capacity: item.cap,
+          utilization,
+          saturated,
+          needsUpgrade,
+        };
+        if (needsUpgrade) bottleneckWireIds.push(item.id);
+      }
+      bottleneckWireIds.sort(compareIds);
     }
 
     const component = {
@@ -333,6 +374,7 @@ export function computePower(player, elapsed = 0) {
       revenuePerSec: baseRevenuePerSec * peakMultiplier,
       effectiveBatteries,
       totalBatteries,
+      bottleneckWireIds,
     };
     components.push(component);
 
@@ -360,6 +402,7 @@ export function computePower(player, elapsed = 0) {
     peakMultiplier,
     revenuePerSec: totalBaseRevenuePerSec * peakMultiplier,
     deliveredByCity,
+    wireLoads,
     components,
     warnings,
   };

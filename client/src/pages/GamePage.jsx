@@ -25,11 +25,17 @@ import {
   backToLobbyAction,
 } from '@/lib/gameActions.js';
 import { playSound } from '@/lib/sound.js';
+import {
+  dismissToolHint,
+  loadDismissedToolHints,
+  resetToolHints,
+} from '@/lib/toolHints.js';
 import { SceneManager } from '@/three/SceneManager.js';
 import TopBar from '@/components/game/TopBar.jsx';
 import RaceBar from '@/components/game/RaceBar.jsx';
 import EventFeed from '@/components/game/EventFeed.jsx';
 import TutorialCard from '@/components/game/TutorialCard.jsx';
+import RivalFields from '@/components/game/RivalFields.jsx';
 import RightPanel from '@/components/game/RightPanel.jsx';
 import BuildBar from '@/components/game/BuildBar.jsx';
 import ModeBanner from '@/components/game/ModeBanner.jsx';
@@ -78,6 +84,7 @@ export function GamePage() {
   const [selectedId, setSelectedId] = useState(null);
   const [wireSourceId, setWireSourceId] = useState(null);
   const [panelTab, setPanelTab] = useState('tech');
+  const [dismissedHints, setDismissedHints] = useState(loadDismissedToolHints);
   const [hoverInfo, setHoverInfo] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [intro, setIntro] = useState(true);
@@ -149,6 +156,30 @@ export function GamePage() {
       /* ignore */
     }
   }, []);
+
+  const handleDismissToolHint = useCallback(
+    (toolKey) => {
+      if (!toolKey) return;
+      setDismissedHints(dismissToolHint(toolKey));
+      play('click');
+      toast({
+        type: 'info',
+        message: 'Подсказка по инструменту скрыта и больше не появится. Вернуть все подсказки можно в меню матча.',
+        ttl: 3600,
+      });
+    },
+    [play, toast],
+  );
+
+  const handleResetToolHints = useCallback(() => {
+    resetToolHints();
+    setDismissedHints([]);
+    play('click');
+    toast({
+      type: 'success',
+      message: 'Подсказки инструментов снова включены.',
+    });
+  }, [play, toast]);
 
   /* ───────────────────────────── Выбор инструмента / отмена ───────────────────────────── */
   const handleSelectTool = useCallback(
@@ -710,12 +741,19 @@ export function GamePage() {
           <div className="game-racebar-wrap">
             <RaceBar standings={game.standings} selfId={self.id} goal={game.goal} status={game.status} />
             {tool !== null ? (
-              <ModeBanner tool={tool} wireSourceId={wireSourceId} onCancel={() => handleCancel(false)} />
+              <ModeBanner
+                tool={tool}
+                wireSourceId={wireSourceId}
+                onCancel={() => handleCancel(false)}
+                dismissedTools={dismissedHints}
+                onDismiss={handleDismissToolHint}
+              />
             ) : null}
           </div>
 
           <div className="game-left-col">
             <TutorialCard snapshot={game} self={self} />
+            <RivalFields snapshot={game} />
             <EventFeed feed={game.feed} limit={3} />
           </div>
 
@@ -759,6 +797,8 @@ export function GamePage() {
           onLeave={handleLeave}
           mode={activeMode}
           elapsed={game.elapsed}
+          dismissedHintCount={dismissedHints.length}
+          onResetToolHints={handleResetToolHints}
         />
       ) : null}
 

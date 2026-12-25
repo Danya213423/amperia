@@ -82,6 +82,10 @@ export class WireLayer {
       if (!comp || !(Number(comp.deliveredKw) > 0.05) || !Array.isArray(comp.nodeIds)) continue;
       for (const nodeId of comp.nodeIds) activeNodes.add(nodeId);
     }
+    // Кабели-узкие места: загружены под завязку и мешают продать доступную энергию → красные.
+    const wireLoads = player.power && player.power.wireLoads && typeof player.power.wireLoads === 'object'
+      ? player.power.wireLoads
+      : {};
 
     // Клетки, занятые зданиями и городами: там опоры не ставим.
     const blocked = new Set();
@@ -113,6 +117,7 @@ export class WireLayer {
       const key = `${wire.a}|${wire.b}|${level}|${status}|${route.occBits}`;
       const active = activeNodes.has(wire.a) && activeNodes.has(wire.b);
       const selected = id === this._selectedId;
+      const needsUpgrade = Boolean(wireLoads[id] && wireLoads[id].needsUpgrade);
 
       seen.add(id);
       let entry = this._wires.get(id);
@@ -121,11 +126,12 @@ export class WireLayer {
         entry.active = active;
         entry.selected = selected;
         entry.upgrading = status === 'upgrading';
+        entry.needsUpgrade = needsUpgrade;
         continue;
       }
 
       if (entry) this._removeEntry(id, false);
-      entry = this._createEntry({ id, wire, level, status, key, active, selected, route });
+      entry = this._createEntry({ id, wire, level, status, key, active, selected, needsUpgrade, route });
       this._wires.set(id, entry);
     }
 
@@ -234,7 +240,7 @@ export class WireLayer {
     disposeGroup(entry.group);
   }
 
-  _createEntry({ id, wire, level, status, key, active, selected, route }) {
+  _createEntry({ id, wire, level, status, key, active, selected, needsUpgrade = false, route }) {
     const { path, n, poles, tileA, tileB } = route;
     const group = new THREE.Group();
     group.name = `wire:${id}`;
@@ -367,6 +373,7 @@ export class WireLayer {
       upgrading: status === 'upgrading',
       active,
       selected,
+      needsUpgrade,
       cableMat,
       pulseMat,
       pulses,
@@ -383,24 +390,35 @@ export class WireLayer {
       const mat = e.cableMat;
       const levelK = (e.level - 1) / 6;
 
-      if (e.selected) {
+      if (e.needsUpgrade) {
+        // Кабель-узкое место: горит красным и пульсирует — просит улучшения.
+        const k = 0.5 + 0.5 * Math.sin(t * 5.6 + e.seedPhase * 2.0);
+        mat.color.copy(COL_CABLE_OVERLOAD);
+        mat.emissive.copy(COL_EMISSIVE_OVERLOAD);
+        mat.emissiveIntensity = 1.2 + 0.85 * k;
+        e.pulseMat.color.setHex(PULSE_OVERLOAD_HEX);
+      } else if (e.selected) {
         // Выбранный кабель — ярко-янтарный с лёгкой пульсацией.
+        e.pulseMat.color.setHex(PULSE_NORMAL_HEX);
         mat.color.copy(COL_SELECTED);
         mat.emissive.copy(COL_EMISSIVE_SELECTED);
         mat.emissiveIntensity = 1.55 + 0.35 * Math.sin(t * 4.6 + e.seedPhase * 2.0);
       } else if (e.upgrading) {
         // Улучшение — пульсация янтарным/зелёным.
+        e.pulseMat.color.setHex(PULSE_NORMAL_HEX);
         const k = 0.5 + 0.5 * Math.sin(t * 4.2 + e.seedPhase * 2.0);
         mat.color.copy(COL_CABLE_ACTIVE).lerp(COL_CABLE_UPGRADE, 0.2 + 0.65 * k);
         mat.emissive.copy(COL_EMISSIVE_AMBER).lerp(COL_EMISSIVE_GREEN, k);
         mat.emissiveIntensity = 0.72 + 0.6 * k;
       } else if (e.active) {
         // Под напряжением — тёплый медный отблеск, ярче с уровнем.
+        e.pulseMat.color.setHex(PULSE_NORMAL_HEX);
         mat.color.copy(COL_CABLE_ACTIVE);
         mat.emissive.copy(COL_EMISSIVE_ACTIVE);
         mat.emissiveIntensity = 0.38 + 0.34 * levelK;
       } else {
         // Без потока — тёмный кабель.
+        e.pulseMat.color.setHex(PULSE_NORMAL_HEX);
         mat.color.copy(COL_CABLE_IDLE);
         mat.emissive.copy(COL_EMISSIVE_IDLE);
         mat.emissiveIntensity = 0;
@@ -550,17 +568,21 @@ const NODE_ATTACH_Y = 1.0; // высота выхода кабеля из цен
 const ARM_Y = POLE_Y - 0.125; // высота траверсы (1.225)
 const PULSE_TEX_HEX = '#FFD76A';
 const PREVIEW_RED_HEX = '#FF5D4F';
+const PULSE_NORMAL_HEX = 0xfff4d6;
+const PULSE_OVERLOAD_HEX = 0xff6f57;
 
 // Константные цвета (только читаются через copy/lerp в материалы).
 const COL_CABLE_IDLE = new THREE.Color(0x4a4038);
 const COL_CABLE_ACTIVE = new THREE.Color(0xa66a32);
 const COL_CABLE_UPGRADE = new THREE.Color(0x3f9a68);
+const COL_CABLE_OVERLOAD = new THREE.Color(0xff3b2f);
 const COL_SELECTED = new THREE.Color(0xffc43d);
 const COL_EMISSIVE_IDLE = new THREE.Color(0x000000);
 const COL_EMISSIVE_ACTIVE = new THREE.Color(0xffb43c);
 const COL_EMISSIVE_SELECTED = new THREE.Color(0xffa11f);
 const COL_EMISSIVE_AMBER = new THREE.Color(0xffb43c);
 const COL_EMISSIVE_GREEN = new THREE.Color(0x57e089);
+const COL_EMISSIVE_OVERLOAD = new THREE.Color(0xff2d20);
 
 /* ─────────────────────────── Хелперы ─────────────────────────── */
 

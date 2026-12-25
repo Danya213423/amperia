@@ -5,6 +5,8 @@ import {
   buildStandings,
   buildResults,
   buildSnapshot,
+  buildEmpireMap,
+  buildEmpireMaps,
 } from '../shared/snapshot.js';
 
 function makePlayer(overrides = {}) {
@@ -473,5 +475,93 @@ describe.skipIf(!hasEngine)('buildSnapshot + createGame (интеграция)',
     expect(finished.results[0].won).toBe(true);
     expect(finished.results[0].placement).toBe(1);
     expect(finished.results[1].won).toBe(false);
+  });
+});
+
+describe('Карты владений для «Полей соперников» (empires)', () => {
+  const empirePlayer = (overrides = {}) => ({
+    id: 'p1',
+    name: 'Рома',
+    company: 'Вольт',
+    color: '#FFC43D',
+    ...overrides,
+    buildings: {
+      b1: { id: 'b1', type: 'mini', x: 10, y: 8, level: 2, status: 'ready' },
+      b2: { id: 'b2', type: 'battery', x: 11, y: 8, level: 1, status: 'ready' },
+      b3: { id: 'b3', type: 'steam', x: 12, y: 9, level: 0, status: 'building' },
+    },
+    wires: {
+      w1: { id: 'w1', a: 'b1', b: 'exit:novgorod', level: 2, status: 'ready' },
+      w2: { id: 'w2', a: 'b2', b: 'b1', level: 1, status: 'upgrading' },
+      w3: { id: 'w3', a: 'b1', b: 'b3', level: 1, status: 'ready' },
+    },
+    cities: {
+      novgorod: { unlocked: true, level: 2 },
+      svetlogorsk: { unlocked: false, level: 0 },
+      mednogorsk: { unlocked: true, level: 1 },
+    },
+  });
+
+  it('buildEmpireMap отдаёт компактные здания, кабели с координатами и купленные выходы', () => {
+    const map = buildEmpireMap(empirePlayer());
+    expect(map.buildings).toHaveLength(3);
+    expect(map.buildings[0]).toEqual({ type: 'mini', x: 10, y: 8, level: 2, status: 'ready' });
+    expect(map.buildings[2]).toEqual({ type: 'steam', x: 12, y: 9, level: 0, status: 'building' });
+    // Кабель к Новгороду (25,8) и кабели между зданиями.
+    expect(map.wires).toEqual([
+      { x1: 10, y1: 8, x2: 25, y2: 8, level: 2, status: 'ready' },
+      { x1: 11, y1: 8, x2: 10, y2: 8, level: 1, status: 'upgrading' },
+      { x1: 10, y1: 8, x2: 12, y2: 9, level: 1, status: 'ready' },
+    ]);
+    expect(map.exits).toEqual([
+      { id: 'novgorod', level: 2 },
+      { id: 'mednogorsk', level: 1 },
+    ]);
+    expect(JSON.parse(JSON.stringify(map))).toEqual(map);
+  });
+
+  it('битые/висячие кабели и abandoned-игроки не попадают в карты', () => {
+    const player = empirePlayer();
+    player.wires.wBroken = { id: 'wBroken', a: 'b1', b: 'b999', level: 1 };
+    player.wires.wBad = { id: 'wBad', a: 'b1' };
+    const map = buildEmpireMap(player);
+    expect(map.wires).toHaveLength(3);
+
+    const maps = buildEmpireMaps({
+      players: {
+        p1: player,
+        p2: empirePlayer({ id: 'p2', abandoned: true }),
+        p3: empirePlayer({ id: 'p3' }),
+      },
+    });
+    expect(Object.keys(maps).sort()).toEqual(['p1', 'p3']);
+  });
+
+  it('buildSnapshot содержит empires для всех активных игроков и не мутирует state', () => {
+    const state = {
+      players: {
+        p1: { ...empirePlayer(), cash: 1000, totalEarned: 0, _ai: { secret: true } },
+        p2: { ...empirePlayer({ id: 'p2', name: 'Бот' }), cash: 2000, totalEarned: 0, abandoned: false },
+        p3: { ...empirePlayer({ id: 'p3' }), abandoned: true },
+      },
+      feed: [],
+      elapsed: 5,
+      goal: 1_000_000,
+    };
+    const before = JSON.stringify(state);
+    const snapshot = buildSnapshot(state, 'p1', { serverTime: 42 });
+    expect(Object.keys(snapshot.empires).sort()).toEqual(['p1', 'p2']);
+    expect(snapshot.empires.p2.buildings).toHaveLength(3);
+    expect(JSON.stringify(snapshot.empires)).not.toContain('_ai');
+    expect(JSON.stringify(snapshot.empires)).not.toContain('secret');
+    expect(JSON.stringify(state)).toBe(before);
+    expect(JSON.parse(JSON.stringify(snapshot.empires))).toEqual(snapshot.empires);
+  });
+
+  it('пустые/битые данные не роняют buildEmpireMap', () => {
+    expect(buildEmpireMap(null)).toEqual({ buildings: [], wires: [], exits: [] });
+    expect(buildEmpireMap({ buildings: 'x', wires: null, cities: 5 })).toEqual({ buildings: [], wires: [], exits: [] });
+    expect(buildEmpireMaps({})).toEqual({});
+    expect(buildEmpireMaps(null)).toEqual({});
   });
 });

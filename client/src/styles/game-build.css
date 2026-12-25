@@ -696,6 +696,52 @@
   white-space: nowrap;
 }
 
+.gb-banner__actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.gb-banner__actions > button {
+  pointer-events: auto;
+}
+
+.gb-banner__dismiss {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.gb-banner__dismiss:hover {
+  background: rgba(255, 107, 94, 0.12);
+  border-color: rgba(255, 107, 94, 0.34);
+  color: var(--red);
+}
+
+.gb-banner__dismiss:active {
+  transform: scale(0.94);
+}
+
+.gb-banner__dismiss:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
 .gb-banner__cancel {
   pointer-events: auto;
   flex: none;
