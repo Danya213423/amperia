@@ -371,7 +371,10 @@ export function initSocket(getProfile) {
 
   socket = io(resolveServerUrl(), {
     autoConnect: false,
-    transports: ['websocket', 'polling'],
+    // Начинаем с HTTP long-polling и апгрейдимся до WebSocket: так лобби и матч работают
+    // даже за прокси/туннелями, которые режут WebSocket, а на обычном сервере апгрейд происходит сразу.
+    transports: ['polling', 'websocket'],
+    tryAllTransports: true,
     reconnection: true,
   });
   bindHandlers(socket);
