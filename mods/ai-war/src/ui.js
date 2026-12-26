@@ -21,6 +21,12 @@ function injectStyle() {
   style.textContent = `
 .aiw-root{position:fixed;left:14px;top:84px;z-index:45;width:330px;max-width:calc(100vw - 28px);max-height:calc(100vh - 160px);display:flex;flex-direction:column;background:rgba(10,16,26,.9);border:1px solid rgba(139,233,253,.35);border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.45);color:#e8f3ff;font:12px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;backdrop-filter:blur(8px);overflow:hidden}
 .aiw-root.is-collapsed .aiw-body{display:none}
+.aiw-root.is-hidden{display:none!important}
+.aiw-hide{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#cfe9ff;border-radius:8px;padding:2px 8px;cursor:pointer;font-size:13px;line-height:1.2}
+.aiw-hide:hover{background:rgba(255,92,92,.25);border-color:rgba(255,92,92,.55);color:#ffd0d0}
+.aiw-reopen{position:fixed;left:14px;top:84px;z-index:45;display:none;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid rgba(139,233,253,.4);background:rgba(10,16,26,.88);color:#dff7ff;font:700 12px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.4);backdrop-filter:blur(6px)}
+.aiw-reopen:hover{background:rgba(20,38,56,.95);border-color:#8be9fd}
+.aiw-reopen.is-visible{display:inline-flex}
 .aiw-head{display:flex;align-items:center;gap:8px;padding:9px 11px;background:linear-gradient(90deg,rgba(139,233,253,.16),rgba(255,196,61,.08));border-bottom:1px solid rgba(139,233,253,.2);cursor:default}
 .aiw-title{font-weight:800;font-size:13px;letter-spacing:.2px;flex:1;color:#dff7ff}
 .aiw-collapse{border:1px solid rgba(139,233,253,.3);background:rgba(255,255,255,.06);color:#cfe9ff;border-radius:8px;padding:2px 8px;cursor:pointer;font-size:12px}
@@ -83,7 +89,43 @@ export function createAiWarUi({ onAction } = {}) {
     root.classList.toggle('is-collapsed');
     collapse.textContent = root.classList.contains('is-collapsed') ? '+' : '—';
   });
-  head.append(title, collapse);
+  const HIDDEN_KEY = 'amperia_aiw_hidden_v1';
+  let hidden = false;
+  try {
+    hidden = localStorage.getItem(HIDDEN_KEY) === '1';
+  } catch {
+    hidden = false;
+  }
+  const hideBtn = el('button', 'aiw-hide', '×');
+  hideBtn.type = 'button';
+  hideBtn.title = 'Скрыть панель (останется маленькая кнопка «ИИ»)';
+  const reopen = el('button', 'aiw-reopen', '⚡ ИИ');
+  reopen.type = 'button';
+  reopen.title = 'Открыть панель «Эпоха 2: Война ИИ»';
+  let unlockedNow = false;
+  const applyVisibility = () => {
+    root.classList.toggle('is-hidden', hidden || !unlockedNow);
+    reopen.classList.toggle('is-visible', hidden && unlockedNow);
+  };
+  hideBtn.addEventListener('click', () => {
+    hidden = true;
+    try {
+      localStorage.setItem(HIDDEN_KEY, '1');
+    } catch {
+      /* ignore */
+    }
+    applyVisibility();
+  });
+  reopen.addEventListener('click', () => {
+    hidden = false;
+    try {
+      localStorage.setItem(HIDDEN_KEY, '0');
+    } catch {
+      /* ignore */
+    }
+    applyVisibility();
+  });
+  head.append(title, hideBtn, collapse);
 
   const body = el('div', 'aiw-body');
   const banner = el('div', 'aiw-banner', 'ЭПОХА 2: питайте ИИ и ломайте инфраструктуру соперников');
@@ -185,6 +227,7 @@ export function createAiWarUi({ onAction } = {}) {
   content.append(stats, serversSec, aaSec, droneSec, missileSec, logSec);
   body.append(banner, hint, content);
   root.append(head, body);
+  if (typeof document !== 'undefined' && document.body) document.body.append(reopen);
 
   // Оверлей перехода в Эпоху 2.
   const era2 = el('div', 'aiw-era2');
@@ -338,6 +381,8 @@ export function createAiWarUi({ onAction } = {}) {
     const showEra2 = Boolean(isWinner && !snapshot.era2 && !aiWar?.era2);
     era2.classList.toggle('is-open', showEra2);
     banner.style.display = aiWar?.era2 ? '' : 'none';
+    unlockedNow = Boolean(self && self.unlocked);
+    applyVisibility();
 
     if (!self || !self.unlocked) {
       content.style.display = 'none';
@@ -437,6 +482,7 @@ export function createAiWarUi({ onAction } = {}) {
 
   function dispose() {
     root.remove();
+    reopen.remove();
     era2.remove();
   }
 
