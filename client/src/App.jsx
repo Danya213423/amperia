@@ -83,6 +83,18 @@ let bootRequestsSent = false;
 export function App() {
   const screen = useGameStore((s) => s.screen);
   const modal = useGameStore((s) => s.modal);
+  const goLobby = useGameStore((s) => s.goLobby);
+
+  // Если пришли по ссылке-приглашению (?room=...), сразу открываем лобби.
+  useEffect(() => {
+    if (screen !== 'landing') return;
+    try {
+      const roomId = new URLSearchParams(window.location.search).get('room');
+      if (roomId) goLobby();
+    } catch {
+      /* ignore */
+    }
+  }, [screen, goLobby]);
 
   // 1. Сокет + первичные данные. initSocket идемпотентен (см. socket.js), поэтому
   //    повторный вызов из StrictMode безопасен; соединение не закрываем при размонтировании,

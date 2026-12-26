@@ -297,6 +297,7 @@ export function LandingPage() {
                   <Icon name="bot" size={18} />
                   {startingOffline ? 'Запуск матча…' : 'Быстрая игра с ботами'}
                 </button>
+                <a className="btn btn--ghost btn--lg landing-hero__download" href={`${import.meta.env.BASE_URL}amperia.zip`} download="amperia.zip" title="Скачать офлайн-версию игры архивом"><Icon name="download" size={18} />Скачать игру</a>
               </div>
 
               <p className="landing-hero__note">

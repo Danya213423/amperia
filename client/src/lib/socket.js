@@ -7,6 +7,7 @@
  */
 import { io } from 'socket.io-client';
 import { useGameStore } from './useGameStore.js';
+import { createRelaySocket } from './relaySocket.js';
 
 const ACK_TIMEOUT_MS = 8000;
 const FETCH_TIMEOUT_MS = 6000;
@@ -25,6 +26,19 @@ function envServerUrl() {
   } catch {
     return '';
   }
+}
+
+function envRelayUrl() {
+  try {
+    const env = import.meta.env;
+    return env && env.VITE_RELAY_URL ? String(env.VITE_RELAY_URL).trim() : '';
+  } catch {
+    return '';
+  }
+}
+
+function isRelayMode() {
+  return Boolean(envRelayUrl()) && !envServerUrl();
 }
 
 function resolveServerUrl() {
@@ -48,6 +62,7 @@ function apiUrl(path) {
  * сокет не поднимаем вовсе, чтобы не плодить 404/ERR_CONNECTION_REFUSED в консоли — доступна только оффлайн-игра.
  */
 function isStaticMode() {
+  if (isRelayMode()) return false;
   try {
     const env = import.meta.env;
     if (env && (env.VITE_STATIC_ONLY === '1' || env.VITE_STATIC_ONLY === 'true' || env.VITE_STATIC_ONLY === true)) {
@@ -351,6 +366,22 @@ export function initSocket(getProfile) {
   if (typeof getProfile === 'function') profileGetter = getProfile;
   if (typeof window === 'undefined') return null;
 
+  if (isRelayMode()) {
+    if (initialized && socket) {
+      if (!socket.connected && !socket.active) {
+        useGameStore.getState().setConnection({ connecting: true, error: null });
+        socket.connect();
+      }
+      return socket;
+    }
+    socket = createRelaySocket(envRelayUrl());
+    bindHandlers(socket);
+    initialized = true;
+    useGameStore.getState().setConnection({ connecting: true, error: null });
+    socket.connect();
+    return socket;
+  }
+
   if (isStaticMode()) {
     initialized = true;
     useGameStore.getState().setConnection({
@@ -421,6 +452,7 @@ export async function refreshRooms() {
  * @returns {Promise<{ok:boolean, leaders?: any[], updatedAt?: any, error?: string}>}
  */
 export async function refreshLeaders() {
+  if (isRelayMode()) return { ok: true, leaders: [] };
   if (isStaticMode()) return { ok: false, error: 'Лидерборд недоступен в статической сборке', leaders: [] };
   try {
     const data = await fetchJson(apiUrl('/api/leaderboard'));
@@ -439,6 +471,7 @@ export async function fetchLeaders() {
 
 /** Обновляет onlineCount из /api/health (без toast и без шума при недоступности). */
 export async function refreshHealth() {
+  if (isRelayMode()) return { ok: true, data: { online: 1, mode: 'relay' } };
   if (isStaticMode()) return { ok: false, error: 'Сервер недоступен в статической сборке' };
   try {
     const data = await fetchJson(apiUrl('/api/health'));

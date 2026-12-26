@@ -1,0 +1,50 @@
+{
+  "id": "green-archipelago",
+  "name": "Зелёный архипелаг",
+  "nameEn": "Green Archipelago",
+  "version": "1.0.1",
+  "game": "amperia",
+  "gameName": "АМПЕРИЯ",
+  "type": "client-visual",
+  "description": "Сочная трава и живое окружение основного острова + 3D-участки соперников (до трёх) прямо на карте: террейн с газоном и рекой, станции, города, кабели, таблички с именами и цветная аура. Клиентский мод: сервер, движок и баланс не меняются, на сервер ничего не отправляется.",
+  "features": [
+    "Новая процедурная трава: клетки-подушки, полосы покоса, травинки, клевер, цветы, берега реки",
+    "Окружение: мягче свет и туман, ярче листва, светлячки, пыльца и бабочки, расширенный стол и тени",
+    "Участки соседей вокруг основного острова (справа, слева, на переднем плане) из данных снапшота",
+    "Камера: по умолчанию на своём поле, расширенные панорама и зум, плавное наведение на участок без тряски",
+    "HUD-док «Поля соседей» (Моё поле / Обзор / чипы) и клик по карточкам соперников; горячие клавиши V / Tab / 0"
+  ],
+  "entry": "src/index.js",
+  "installer": "install.mjs",
+  "install": "node mods/green-archipelago/install.mjs && npm run build && npm start",
+  "uninstall": "node mods/green-archipelago/install.mjs --uninstall && npm run build",
+  "check": "node mods/green-archipelago/install.mjs --check",
+  "clientOnly": true,
+  "touchesServer": false,
+  "touchesShared": false,
+  "requires": {
+    "node": ">=18",
+    "game": "amperia",
+    "clientSceneManager": "@/three/SceneManager.js (алиас @ настроен в vite.config.js)"
+  },
+  "files": [
+    "install.mjs",
+    "README.md",
+    "AGENTS.md",
+    "mod.json",
+    "src/config.js",
+    "src/index.js",
+    "src/greenGround.js",
+    "src/environment.js",
+    "src/slots.js",
+    "src/camera.js",
+    "src/ui.js",
+    "tools/check.mjs"
+  ],
+  "hotkeys": {
+    "V": "следующий вид (моё поле → обзор → соседи по кругу)",
+    "Tab": "то же, что V (кроме открытых модалок)",
+    "0": "вернуться на моё поле"
+  },
+  "links": {}
+}

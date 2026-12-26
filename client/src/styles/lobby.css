@@ -1257,6 +1257,18 @@
   margin-top: 2px;
 }
 
+.lobby-room__head-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex: none;
+}
+
+.lobby-room__share {
+  white-space: nowrap;
+}
+
 .lobby-room__alert {
   display: flex;
   align-items: center;

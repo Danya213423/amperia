@@ -1,3 +1,5 @@
+import './mod/ai-war/index.js'; // AI-WAR MOD
+import './mod/green-archipelago/index.js'; // GREEN-ARCHIPELAGO MOD
 /**
  * Точка входа клиента «АМПЕРИЯ».
  *

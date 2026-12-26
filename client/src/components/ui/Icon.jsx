@@ -6,6 +6,7 @@
 const PATHS = {
   bolt: <path d="M13 2 4.5 13.5h6L10 22l9-12h-6.2L13 2Z" />,
   play: <path d="M7 4.8v14.4L20 12 7 4.8Z" />,
+  download: <path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16" />,
   trophy: (
     <>
       <path d="M8 4h8v5a4 4 0 0 1-8 0V4Z" />

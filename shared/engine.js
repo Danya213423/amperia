@@ -32,6 +32,13 @@ import {
 } from './config.js';
 import { inBounds, isCityTile, isTerrainBuildable, isWaterTile, manhattan } from './map.js';
 import { computePower } from './power.js';
+import {
+  initAiWarPlayer,
+  tickAiWar,
+  accrueAiWarIncome,
+  applyAiWarAction,
+  isAiTerritory,
+} from './aiWar.js'; // AI-WAR-PATCH
 
 const FEED_LIMIT = 40;
 const EMPTY_CITIES = {};
@@ -157,6 +164,7 @@ export function createPlayerState(meta = {}) {
     stats: createStats(),
     abandoned: false,
   };
+  initAiWarPlayer(player); // AI-WAR-PATCH
   player.power = computePower(player, 0);
   return player;
 }
@@ -417,6 +425,7 @@ function actionBuild(state, player, action) {
   const { x, y } = action;
   if (!inBounds(x, y)) return fail('OUT_OF_BOUNDS', 'Нельзя строить за пределами карты');
   if (isCityTile(x, y)) return fail('CITY_TILE', 'На клетке выхода в город строить нельзя');
+  if (isAiTerritory(x, y)) return fail('AI_TERRITORY', 'Это территория ИИ — здесь строят только ИИ-серверы и ПВО'); // AI-WAR-PATCH
   const occupied = Object.values(player.buildings).some((b) => b && b.x === x && b.y === y);
   if (occupied) return fail('TILE_OCCUPIED', 'Клетка уже занята другим зданием');
   if (!isTerrainBuildable(x, y, action.building)) {
@@ -640,13 +649,16 @@ function actionBuyCity(state, player, action) {
  */
 export function applyAction(state, playerId, action) {
   if (!state || typeof state !== 'object') return fail('INVALID_STATE', 'Некорректное состояние игры');
-  if (state.status === 'finished') return fail('GAME_FINISHED', 'Матч уже завершён');
+  if (state.status === 'finished' && action?.type !== 'continue_era2') return fail('GAME_FINISHED', 'Матч уже завершён'); // AI-WAR-PATCH
   const player = state.players?.[playerId];
   if (!player) return fail('PLAYER_NOT_FOUND', 'Игрок не найден');
   if (player.abandoned) return fail('PLAYER_ABANDONED', 'Игрок покинул матч');
   if (!action || typeof action !== 'object' || typeof action.type !== 'string') {
     return fail('INVALID_ACTION', 'Некорректное действие');
   }
+
+  const aiWarResult = applyAiWarAction(state, player, action); // AI-WAR-PATCH
+  if (aiWarResult) return aiWarResult;
 
   switch (action.type) {
     case 'build':
@@ -713,18 +725,18 @@ function advancePlayerTimers(state, player, dt) {
   }
 }
 
-function accruePlayerIncome(state, player, dt) {
-  const power = computePower(player, state.elapsed) || {};
-  player.power = power;
+function accruePlayerIncome(state, player, dt, power, aiMods) {
+  const p = power || computePower(player, state.elapsed) || {};
+  player.power = p;
 
-  const income = Number.isFinite(power.revenuePerSec) ? power.revenuePerSec : 0;
-  const delivered = Number.isFinite(power.deliveredKw) ? power.deliveredKw : 0;
+  const delivered = Number.isFinite(p.deliveredKw) ? p.deliveredKw : 0;
+  const income = accrueAiWarIncome(state, player, dt, p, aiMods); // AI-WAR-PATCH
 
   player.incomePerSec = income;
-  player.baseIncomePerSec = Number.isFinite(power.baseRevenuePerSec) ? power.baseRevenuePerSec : 0;
+  player.baseIncomePerSec = Number.isFinite(p.baseRevenuePerSec) ? p.baseRevenuePerSec : 0;
   player.deliveredKw = delivered;
-  player.potentialKw = Number.isFinite(power.potentialKw) ? power.potentialKw : 0;
-  player.exitCapacityKw = Number.isFinite(power.exitCapacityKw) ? power.exitCapacityKw : 0;
+  player.potentialKw = Number.isFinite(p.potentialKw) ? p.potentialKw : 0;
+  player.exitCapacityKw = Number.isFinite(p.exitCapacityKw) ? p.exitCapacityKw : 0;
   const previousPeak = Number.isFinite(player.peakIncomePerSec) ? player.peakIncomePerSec : 0;
   player.peakIncomePerSec = Math.max(previousPeak, income);
 
@@ -749,10 +761,16 @@ export function tickGame(state, dt) {
     pushFeed(state, { playerId: null, kind: 'peak', text: 'Пик спроса! Тариф ×1.5 на 20 секунд' });
   }
 
+  const powers = {}; // AI-WAR-PATCH: считаем энергию один раз за тик
   for (const player of Object.values(state.players || {})) {
     if (!player || player.abandoned) continue;
     advancePlayerTimers(state, player, dt);
-    accruePlayerIncome(state, player, dt);
+    powers[player.id] = computePower(player, state.elapsed) || {};
+  }
+  const aiMods = tickAiWar(state, dt, powers) || {};
+  for (const player of Object.values(state.players || {})) {
+    if (!player || player.abandoned) continue;
+    accruePlayerIncome(state, player, dt, powers[player.id], aiMods[player.id]);
   }
 
   let winner = null;

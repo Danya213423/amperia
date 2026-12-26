@@ -40,8 +40,8 @@ jobs:
         env:
           # Сайт проекта открывается по адресу https://<owner>.github.io/<repo>/
           VITE_BASE: /${{ github.event.repository.name }}/
-          # Статическая сборка: сокет не поднимается, доступен только оффлайн-режим
-          VITE_STATIC_ONLY: "1"
+          # P2P-релей на публичном MQTT-брокере: онлайн-комнаты работают без своего сервера
+          VITE_RELAY_URL: "wss://broker.emqx.io:8084/mqtt"
         run: npm run build
 
       - name: Upload Pages artifact

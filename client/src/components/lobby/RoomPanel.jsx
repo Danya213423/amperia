@@ -32,6 +32,31 @@ export default function RoomPanel({
   const [pendingReady, setPendingReady] = useState(false);
   const [pendingStart, setPendingStart] = useState(false);
   const [pendingUpdate, setPendingUpdate] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const handleCopyLink = async () => {
+    if (!room?.id) return;
+    let link = '';
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', room.id);
+      url.hash = '';
+      link = url.toString();
+    } catch {
+      link = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(room.id)}`;
+    }
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      try {
+        window.prompt('Ссылка на комнату:', link);
+      } catch {
+        /* ignore */
+      }
+    }
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
+  };
   const pendingReadyRef = useRef(false);
   const pendingStartRef = useRef(false);
   const pendingUpdateRef = useRef(false);
@@ -213,10 +238,21 @@ export default function RoomPanel({
             )}
           </p>
         </div>
-        <span className={`lobby-status ${st.badge}`}>
-          <span className="lobby-status__dot" aria-hidden="true" />
-          {st.label}
-        </span>
+        <div className="lobby-room__head-actions">
+          <button
+            type="button"
+            className="btn btn--secondary btn--sm lobby-room__share"
+            onClick={handleCopyLink}
+            title="Скопировать ссылку-приглашение в комнату"
+          >
+            <Icon name={copiedLink ? 'check' : 'copy'} size={15} />
+            {copiedLink ? 'Ссылка скопирована' : 'Пригласить друга'}
+          </button>
+          <span className={`lobby-status ${st.badge}`}>
+            <span className="lobby-status__dot" aria-hidden="true" />
+            {st.label}
+          </span>
+        </div>
       </header>
 
       {!online && (

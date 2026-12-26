@@ -162,6 +162,30 @@ export function LobbyPage() {
     }
   }, []);
 
+  /* Автовход по ссылке-приглашению: ?room=<id> */
+  const autoJoinRef = useRef(false);
+  useEffect(() => {
+    if (!online || room || !roomsLoaded || autoJoinRef.current) return;
+    let roomId = '';
+    try {
+      const params = new URLSearchParams(window.location.search);
+      roomId = String(params.get('room') || '').trim();
+    } catch {
+      return;
+    }
+    if (!roomId) return;
+    autoJoinRef.current = true;
+    Promise.resolve(handleJoin(roomId)).finally(() => {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('room');
+        window.history.replaceState(null, '', url.toString());
+      } catch {
+        /* ignore */
+      }
+    });
+  }, [online, room, roomsLoaded, handleJoin]);
+
   /* ── Создание комнаты ───────────────────────────────────────────────── */
   const handleCreate = useCallback(async (payload) => {
     const res = await createRoom(payload);

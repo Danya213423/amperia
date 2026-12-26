@@ -3,6 +3,7 @@
  * Чистые функции: не мутируют state/player, возвращают JSON-сериализуемые объекты.
  */
 import { CITIES, getPeakInfo, GENERATOR_TYPES } from './config.js';
+import { buildAiWarSnapshot } from './aiWar.js'; // AI-WAR-PATCH
 
 const DEFAULT_COLOR = '#FFC43D';
 const DEFAULT_GOAL = 1_000_000;
@@ -259,6 +260,7 @@ export function buildSnapshot(state, selfId, opts = {}) {
     empires: buildEmpireMaps(s),
     feed,
     results: status === 'finished' ? buildResults(s) : null,
+    aiWar: buildAiWarSnapshot(s, selfId), // AI-WAR-PATCH
     serverTime: opts?.serverTime ?? Date.now(),
   };
 }

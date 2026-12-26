@@ -1,0 +1,42 @@
+{
+  "id": "ai-war",
+  "name": "Эпоха 2: Война ИИ",
+  "version": "1.0.0",
+  "description": "Территория ИИ после Плазменной эры: ИИ-серверы 4 стадий, ПВО с жёлтыми трассерами, дроны-диверсанты, баллистические/крылатые ракеты и Орешник, Эпоха 2 после победы.",
+  "author": "Amperia mods",
+  "game": "amperia",
+  "entry": "client/src/mod/ai-war/index.js",
+  "install": "node mods/ai-war/install.mjs",
+  "uninstall": "node mods/ai-war/install.mjs --uninstall",
+  "check": "node mods/ai-war/tools/check.mjs",
+  "shared": [
+    "shared/aiWar.js"
+  ],
+  "patches": [
+    "shared/engine.js",
+    "shared/snapshot.js",
+    "client/src/main.jsx"
+  ],
+  "features": [
+    "Территория ИИ (x=22..27, y=11..17) открывается в Плазменной эре",
+    "ИИ-серверы 4 стадий: Нищая модель → Нейросеть → Гиперсеть → Сингулярность",
+    "Серверы требуют энергию из сети; доход = выделенная мощность × тариф",
+    "ПВО 5 уровней, жёлтые трассеры, настраиваемая скорость ×1 / ×1.5 / ×2.2",
+    "Дроны 5 уровней: летят к инфраструктуре соперника и ломают доход городов",
+    "Ракеты: баллистическая, крылатая, Орешник; сбиваются ПВО",
+    "После 1 000 000 $ — окно Эпохи 2 и продолжение матча до 5 000 000 $",
+    "3D-модели серверов, ПВО, дронов, ракет, трассеров и взрывов"
+  ],
+  "actions": [
+    "build_ai",
+    "upgrade_ai",
+    "build_aa",
+    "upgrade_aa",
+    "set_aa_speed",
+    "upgrade_drone",
+    "launch_drone",
+    "launch_missile",
+    "continue_era2"
+  ],
+  "links": {}
+}

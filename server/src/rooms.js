@@ -1106,6 +1106,7 @@ export class RoomManager {
       return false;
     }
     state.seed = state.seed ?? seed;
+    state.aiWar = { ...(state.aiWar || {}), clientResolve: true }; // AI-WAR-PATCH: бой ИИ считается на ПК цели
 
     // Память ботов (если движок не создал её сам).
     for (const player of Object.values(state.players)) {

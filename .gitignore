@@ -23,3 +23,5 @@ _probe*.mjs
 bench_sim.mjs
 debug_sim.mjs
 sim_out.txt
+
+graphify-out/
